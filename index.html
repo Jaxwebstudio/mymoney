@@ -1,0 +1,3717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MyMoney Manager — Personal Finance</title>
+<meta name="theme-color" content="#2563eb" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="MyMoney" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+<link rel="apple-touch-icon" href="./icons/icon-192.png" />
+<script src="./vendor/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  h1, h2, h3, h4, p { margin: 0; }
+  button, input, select, textarea { font-family: inherit; }
+  img { max-width: 100%; }
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --income: #10b981;
+    --expense: #ef4444;
+    --primary: #2563eb;
+    --warn: #f59e0b;
+    --grid: #e2e8f0;
+    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);
+    --nav-bg: #ffffff;
+    --nav-hover: #f1f5f9;
+  }
+  .dark {
+    --bg: #0b1120;
+    --card: #131c2e;
+    --text: #e6edf3;
+    --muted: #94a3b8;
+    --border: #1f2937;
+    --income: #34d399;
+    --expense: #f87171;
+    --primary: #60a5fa;
+    --warn: #fbbf24;
+    --grid: #1f2937;
+    --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+    --nav-bg: #131c2e;
+    --nav-hover: #1f2937;
+  }
+  html { background: var(--bg); color: var(--text); }
+  body {
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+  }
+
+  /* Layout */
+  .app-shell { display: flex; min-height: 100vh; }
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--nav-bg);
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+  }
+  .main-content { flex: 1; min-width: 0; padding: 24px 28px; }
+  .mobile-brand { display: none; }
+  @media (max-width: 768px) {
+    .app-shell { flex-direction: column; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: auto;
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 10px 10px;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.06);
+    }
+    .sidebar > .card { display: none; }
+    .mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mobile-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .sidebar .sidebar-nav {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+      padding: 0;
+    }
+    .sidebar-nav .nav-item {
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+      width: auto;
+      min-width: 0;
+      padding: 7px 2px;
+      font-size: 0.68rem;
+      line-height: 1.05;
+      border-radius: 10px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .sidebar-nav .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+    .nav-item:hover { background: transparent; color: var(--muted); }
+    .nav-item.active:hover { background: var(--primary); color: #fff; }
+    .main-content { padding: 14px 14px 28px; }
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .card-sm { padding: 14px; }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 20px;
+    transition: transform 0.15s ease;
+  }
+  .stat-card:hover { transform: translateY(-2px); }
+
+  /* Buttons */
+  .btn {
+    border-radius: 10px;
+    padding: 9px 16px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary { background: var(--card); color: var(--text); border-color: var(--border); }
+  .btn-secondary:hover { background: var(--nav-hover); }
+  .btn-danger { background: var(--expense); color: #fff; }
+  .btn-danger:hover { filter: brightness(1.1); }
+  .btn-sm { padding: 6px 12px; font-size: 0.85rem; border-radius: 8px; }
+  .btn-xs { padding: 4px 8px; font-size: 0.78rem; border-radius: 8px; }
+
+  /* Inputs */
+  .input, .select {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 0.95rem;
+    width: 100%;
+    outline: none;
+  }
+  .input:focus, .select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+  }
+  .dark .input { background: #0f172a; }
+
+  /* Tags & chips */
+  .tag {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .tag-income { background: rgba(16,185,129,0.12); color: var(--income); }
+  .tag-expense { background: rgba(239,68,68,0.12); color: var(--expense); }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    background: #f1f5f9;
+  }
+  .dark .chip { background: #1f2937; }
+
+  /* Progress */
+  .progress {
+    border-radius: 999px;
+    height: 10px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+  .badge-warn { background: rgba(245,158,11,0.15); color: var(--warn); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .badge-danger { background: rgba(239,68,68,0.15); color: var(--expense); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+  .badge-ok { background: rgba(16,185,129,0.15); color: var(--income); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th, td {
+    text-align: left;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.92rem;
+  }
+  th {
+    font-weight: 600;
+    color: var(--muted);
+    background: #f8fafc;
+  }
+  .dark th { background: #0f172a; }
+  tr:hover td { background: #f1f5f9; }
+  .dark tr:hover td { background: #1a253c; }
+
+  /* Navigation */
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+    border: none;
+    background: transparent;
+    width: 100%;
+    text-align: left;
+  }
+  .nav-item:hover { background: var(--nav-hover); color: var(--text); }
+  .nav-item.active { background: var(--primary); color: #fff; }
+  .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
+  .mobile-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .mobile-nav .nav-item {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    padding: 9px 12px;
+  }
+
+  /* Grid helpers */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .flex-between { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .flex-center { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Receipt */
+  .receipt-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .receipt-thumb:hover { border-color: var(--primary); }
+
+  /* Modal */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 20px;
+  }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    max-width: 520px;
+    width: 100%;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 40; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 60;
+    padding: 14px 20px;
+    border-radius: 12px;
+    background: var(--text);
+    color: var(--bg);
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 10px 25px -5px rgb(0 0 0 / 0.2);
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s ease;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-success { background: #065f46; }
+  .toast-error { background: #991b1b; }
+  .toast-info { background: #1e3a8a; }
+
+  /* Misc */
+  .fade-in { animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .scroll-h { max-height: 70vh; overflow-y: auto; }
+  .truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 640px) { .stat-card, .card { padding: 14px; } .modal-card { padding: 16px; margin: 10px; } }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  .dark ::-webkit-scrollbar-thumb { background: #374151; }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .section-sub {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* ===== Self-contained utility classes ===== */
+  .flex { display: flex; }
+  .inline-block { display: inline-block; }
+  .grid { display: grid; }
+  .flex-wrap { flex-wrap: wrap; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .justify-center { justify-content: center; }
+  .text-center { text-align: center; }
+  .align-middle { vertical-align: middle; }
+  .relative { position: relative; }
+  .cursor-pointer { cursor: pointer; }
+  .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .text-white { color: #fff; }
+  .uppercase { text-transform: uppercase; }
+  .tracking-wide { letter-spacing: 0.025em; }
+  .rounded-full { border-radius: 999px; }
+  .rounded-xl { border-radius: 0.75rem; }
+  .border-2 { border-width: 2px; border-style: solid; }
+  .border-t { border-top: 1px solid var(--border); }
+  .border-transparent { border-color: transparent; }
+  .border-\[var\(--border\)\] { border-color: var(--border); }
+  .ring-2 { box-shadow: 0 0 0 2px var(--primary); }
+  .overflow-x-auto { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .aspect-square { aspect-ratio: 1 / 1; }
+  .grid-cols-7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .p-1 { padding: 0.25rem; }
+  .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+  .pt-2 { padding-top: 0.5rem; }
+  .pt-3 { padding-top: 0.75rem; }
+  .mr-1 { margin-right: 0.25rem; }
+  .ml-3 { margin-left: 0.75rem; }
+  .mt-1 { margin-top: 0.25rem; }
+  .mt-2 { margin-top: 0.5rem; }
+  .mt-3 { margin-top: 0.75rem; }
+  .mt-4 { margin-top: 1rem; }
+  .mt-5 { margin-top: 1.25rem; }
+  .mb-1 { margin-bottom: 0.25rem; }
+  .mb-2 { margin-bottom: 0.5rem; }
+  .mb-3 { margin-bottom: 0.75rem; }
+  .mb-4 { margin-bottom: 1rem; }
+  .mb-5 { margin-bottom: 1.25rem; }
+  .gap-1 { gap: 0.25rem; }
+  .gap-2 { gap: 0.5rem; }
+  .gap-3 { gap: 0.75rem; }
+  .space-y-0\.5 > * + * { margin-top: 0.125rem; }
+  .space-y-1 > * + * { margin-top: 0.25rem; }
+  .space-y-2 > * + * { margin-top: 0.5rem; }
+  .space-y-3 > * + * { margin-top: 0.75rem; }
+  .space-y-4 > * + * { margin-top: 1rem; }
+  .w-3 { width: 0.75rem; }
+  .h-3 { height: 0.75rem; }
+  .w-7 { width: 1.75rem; }
+  .h-7 { height: 1.75rem; }
+  .w-9 { width: 2.25rem; }
+  .h-9 { height: 2.25rem; }
+  .text-xs { font-size: 0.78rem; line-height: 1.15rem; }
+  .text-sm { font-size: 0.875rem; line-height: 1.3rem; }
+  .text-base { font-size: 1rem; line-height: 1.5rem; }
+  .text-lg { font-size: 1.125rem; line-height: 1.6rem; }
+  .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+  .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+  .font-bold { font-weight: 700; }
+  .font-semibold { font-weight: 600; }
+  .bg-\[var\(--primary\)\] { background: var(--primary); }
+  .bg-\[var\(--income\)\] { background: var(--income); }
+  .bg-\[var\(--expense\)\] { background: var(--expense); }
+  .text-\[var\(--muted\)\] { color: var(--muted); }
+  .text-\[var\(--primary\)\] { color: var(--primary); }
+  .text-\[var\(--income\)\] { color: var(--income); }
+  .text-\[var\(--expense\)\] { color: var(--expense); }
+  .text-\[var\(--warn\)\] { color: var(--warn); }
+  @media (min-width: 768px) {
+    .md\:text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+  }
+  canvas { max-width: 100%; }
+  #page-content canvas { height: 240px !important; width: 100% !important; }
+  @media (max-width: 640px) {
+    #page-content canvas { height: 190px !important; }
+  }
+
+  /* ===== Mobile refinements ===== */
+  @media (max-width: 640px) {
+    .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-2 { grid-template-columns: 1fr; gap: 10px; }
+    .stat-card { padding: 12px; }
+    .stat-card:hover { transform: none; }
+    .stat-card .text-3xl { font-size: 1.1rem; line-height: 1.4rem; }
+    .stat-card .text-2xl { font-size: 1.05rem; line-height: 1.35rem; }
+    .stat-card .text-xl { font-size: 1rem; }
+    .stat-card .text-xs { font-size: 0.68rem; line-height: 0.95rem; }
+    th, td { padding: 8px 10px; font-size: 0.82rem; }
+    .btn { padding: 8px 13px; font-size: 0.88rem; }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
+    .input, .select { font-size: 16px; padding: 9px 10px; }
+    .modal { padding: 10px; }
+    .modal-card { padding: 16px; max-height: 88vh; }
+    .toast { left: 12px; right: 12px; bottom: 12px; text-align: center; }
+    #page-title { font-size: 1.35rem; line-height: 1.7rem; }
+    #cal-grid { gap: 3px; }
+    #cal-grid > div { aspect-ratio: auto; min-height: 58px; padding: 3px !important; overflow: hidden; }
+    #cal-grid .text-xs { font-size: 0.62rem; line-height: 0.8rem; }
+    .overflow-x-auto table { min-width: 620px; }
+    .scroll-h { max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="card card-sm mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-[var(--primary)] flex items-center justify-center text-white font-bold text-lg">M</div>
+        <div>
+          <div class="font-bold text-lg">MyMoney</div>
+          <div class="text-xs text-[var(--muted)]">Personal Finance</div>
+        </div>
+      </div>
+      <div class="text-xs text-[var(--muted)] mt-2">🇲🇾 Malaysia · MYR</div>
+    </div>
+
+    <div class="mobile-brand" aria-hidden="true"><span class="mobile-logo">M</span><span>MyMoney</span></div>
+    <nav class="sidebar-nav" id="sidebar-nav">
+      <button class="nav-item active" data-page="dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-item" data-page="transactions">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Transactions
+      </button>
+      <button class="nav-item" data-page="savings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M19 12H5"/></svg>
+        Savings
+      </button>
+      <button class="nav-item" data-page="budgets">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12H3M12 3v18"/></svg>
+        Budgets
+      </button>
+      <button class="nav-item" data-page="analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        Analytics
+      </button>
+      <button class="nav-item" data-page="calendar">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+        Calendar
+      </button>
+      <button class="nav-item" data-page="debts">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4h-4M8 12h8"/></svg>
+        Debts
+      </button>
+      <button class="nav-item" data-page="settings">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.52V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.08A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.52-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.08A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.52V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.08a1.65 1.65 0 0 0 1 1.52 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.52 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.08a1.65 1.65 0 0 0-1.52 1z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <div class="card card-sm mt-4 text-xs text-[var(--muted)] space-y-1">
+      <div>🌙 Dark mode: <span id="mode-hint">Light</span></div>
+      <div>💾 Data stored locally</div>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <main class="main-content">
+    <div class="flex-between mb-5">
+      <div>
+        <h1 id="page-title" class="text-2xl md:text-3xl font-bold">Dashboard</h1>
+        <p id="page-subtitle" class="text-[var(--muted)] mt-1">Your personal financial overview</p>
+      </div>
+      <div class="flex-center">
+        <button class="btn btn-secondary btn-sm" id="theme-toggle" title="Toggle dark mode">
+          <span id="theme-icon">🌙</span> <span id="theme-label">Dark</span>
+        </button>
+        <span class="chip text-xs"><span id="date-display"></span></span>
+      </div>
+    </div>
+    <div id="page-content" class="fade-in"></div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ========================= STATE & STORAGE =========================
+const STORAGE_KEY = 'mymoney_data_v2';
+const defaultData = {
+  settings: {
+    currency: 'MYR',
+    monthlyBudget: 4000,
+    defaultSavingsTarget: 10000,
+    darkMode: false,
+    language: 'en'
+  },
+  transactions: [],
+  savingsGoals: [],
+  savingsHistory: [],
+  budgetCategories: {},
+  recurringTransactions: [],
+  debts: [],
+  weeklyLimits: [],
+  debtPayments: [],
+  demoLoaded: false
+};
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      const merged = {
+        ...defaultData,
+        ...data,
+        settings: { ...defaultData.settings, ...(data.settings || {}) }
+      };
+      if (Array.isArray(merged.customRange)) {
+        const cr = merged.customRange.map(v => parseDate(v)).filter(Boolean);
+        merged.customRange = cr.length === 2 ? cr : null;
+        if (!merged.customRange) merged.transactionRange = 'This Month';
+      }
+      return merged;
+    }
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(defaultData));
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast('Storage error. Some data may not save.', 'error');
+  }
+}
+
+let state = loadData();
+
+// ========================= HELPERS =========================
+const now = new Date();
+const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+function formatDate(d) {
+  if (!(d instanceof Date)) d = parseDate(d);
+  if (!d) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  if (str instanceof Date) return isNaN(str.getTime()) ? null : new Date(str.getFullYear(), str.getMonth(), str.getDate());
+  str = String(str).trim();
+  let y, m, day;
+  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(str)) {
+    const p = str.slice(0, 10).split('-');
+    y = parseInt(p[0]); m = parseInt(p[1]) - 1; day = parseInt(p[2]);
+  } else {
+    const parts = str.split('/');
+    if (parts.length !== 3) return null;
+    y = parseInt(parts[2]); m = parseInt(parts[1]) - 1; day = parseInt(parts[0]);
+  }
+  if (isNaN(y) || isNaN(m) || isNaN(day)) return null;
+  return new Date(y, m, day);
+}
+
+function dateInputValue(v) {
+  const d = v instanceof Date ? v : parseDate(v);
+  if (!d) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function normalizeDate(v) {
+  const d = parseDate(v);
+  return d ? formatDate(d) : v;
+}
+
+function formatTime(d) {
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
+function toDateTime(dateStr, timeStr) {
+  const d = parseDate(dateStr);
+  if (!d) return new Date(0);
+  if (timeStr) {
+    const [h, m] = timeStr.split(':').map(Number);
+    d.setHours(h || 0, m || 0, 0, 0);
+  }
+  return d;
+}
+
+function eqDate(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function isSameMonth(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+}
+
+function monthend(d) {
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
+}
+
+function monthstart(d) {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+function startOfWeek(d) {
+  const r = new Date(d);
+  const day = r.getDay();
+  r.setDate(r.getDate() - day);
+  r.setHours(0, 0, 0, 0);
+  return r;
+}
+
+function endOfWeek(d) {
+  const r = startOfWeek(d);
+  r.setDate(r.getDate() + 6);
+  r.setHours(23, 59, 59, 999);
+  return r;
+}
+
+function money(n) {
+  return 'RM ' + Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function moneyShort(n) {
+  if (Math.abs(n) >= 1000) {
+    return 'RM ' + (n / 1000).toFixed(1) + 'k';
+  }
+  return money(n);
+}
+
+function nowISO() {
+  return new Date().toISOString();
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+const EXPENSE_CATEGORIES = [
+  'Food & Drinks', 'Transportation', 'Petrol', 'Shopping', 'Entertainment',
+  'Bills & Utilities', 'Phone & Internet', 'Insurance', 'Healthcare',
+  'Personal Care', 'Education', 'Family', 'Subscriptions', 'Other Expenses'
+];
+const INCOME_CATEGORIES = [
+  'Basic Salary', 'Commission', 'Bonus', 'Freelance', 'Business Income', 'Other Income'
+];
+const PAYMENT_METHODS = [
+  'Cash', 'Debit Card', 'Credit Card', 'Online Banking', 'DuitNow', 'E-Wallet', 'Other'
+];
+const RECUR_FREQUENCIES = ['Daily', 'Weekly', 'Monthly', 'Yearly'];
+const RECUR_BY_FREQ = { Daily: 1, Weekly: 7, Monthly: 30, Yearly: 365 };
+
+function getExpenses() {
+  return state.transactions.filter(t => t.type === 'Expense');
+}
+function getIncomes() {
+  return state.transactions.filter(t => t.type === 'Income');
+}
+
+function inRange(t, range) {
+  const d = toDateTime(t.date, t.time);
+  if (range === 'Today') return eqDate(d, today);
+  if (range === 'This Week') {
+    const w = startOfWeek(today);
+    return d >= w && d <= endOfWeek(today);
+  }
+  if (range === 'This Month') return isSameMonth(d, today);
+  if (range === 'Last Month') {
+    const lm = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    return isSameMonth(d, lm);
+  }
+  if (range === 'Custom' && state.customRange) {
+    const [s, e] = state.customRange;
+    return d >= s && d <= e;
+  }
+  return true;
+}
+
+// ========================= DEMO DATA =========================
+function loadDemo() {
+  if (state.demoLoaded) return;
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = d.getMonth();
+  const day = d.getDate();
+
+  const demoTransactions = [
+    { id: uid(), date: formatDate(new Date(y, m, day)), time: '09:00', type: 'Income', category: 'Basic Salary', amount: 4200, method: 'Online Banking', description: 'Monthly salary - TechCorp Sdn Bhd', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 2)), time: '14:30', type: 'Income', category: 'Freelance', amount: 850, method: 'DuitNow', description: 'Logo design project - Acme Studio', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 8)), time: '11:00', type: 'Income', category: 'Commission', amount: 420, method: 'Online Banking', description: 'Sales commission - Q4', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day)), time: '08:30', type: 'Expense', category: 'Food & Drinks', amount: 24.50, method: 'DuitNow', description: 'Breakfast at kopitiam', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 1)), time: '13:00', type: 'Expense', category: 'Food & Drinks', amount: 65, method: 'Credit Card', description: 'Lunch - Rice Barn', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 1)), time: '09:00', type: 'Expense', category: 'Petrol', amount: 85, method: 'Debit Card', description: 'Shell petrol - full tank', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 3)), time: '10:00', type: 'Expense', category: 'Bills & Utilities', amount: 180, method: 'Online Banking', description: 'Electricity bill - Tenaga Nasional', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 3)), time: '11:30', type: 'Expense', category: 'Phone & Internet', amount: 120, method: 'Online Banking', description: 'Telecom monthly plan', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 4)), time: '15:00', type: 'Expense', category: 'Shopping', amount: 320, method: 'Credit Card', description: 'Clothes at Padini', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 5)), time: '19:00', type: 'Expense', category: 'Entertainment', amount: 45, method: 'E-Wallet', description: 'Movie tickets - Golden Screen', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 6)), time: '12:00', type: 'Expense', category: 'Transportation', amount: 20, method: 'Cash', description: 'Gojek rides', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 7)), time: '16:00', type: 'Expense', category: 'Subscriptions', amount: 39.90, method: 'Credit Card', description: 'Netflix + Spotify monthly', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 8)), time: '10:00', type: 'Expense', category: 'Insurance', amount: 250, method: 'Online Banking', description: 'Car insurance renewal - AXA', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 9)), time: '09:30', type: 'Expense', category: 'Food & Drinks', amount: 18.70, method: 'Cash', description: 'Kopi and kaya toast', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 10)), time: '14:00', type: 'Expense', category: 'Healthcare', amount: 89, method: 'Credit Card', description: 'Pharmacy - vitamins', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 11)), time: '11:00', type: 'Expense', category: 'Education', amount: 150, method: 'Online Banking', description: 'Online course - Coursera', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 12)), time: '20:00', type: 'Expense', category: 'Family', amount: 100, method: 'DuitNow', description: "Mother's day gift", receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 13)), time: '13:30', type: 'Expense', category: 'Personal Care', amount: 60, method: 'Debit Card', description: 'Haircut at saloon', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 14)), time: '09:00', type: 'Expense', category: 'Bills & Utilities', amount: 95, method: 'Online Banking', description: 'Water bill - Air Selangor', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 15)), time: '18:00', type: 'Expense', category: 'Food & Drinks', amount: 210, method: 'Credit Card', description: 'Dinner with clients - Troika', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 18)), time: '10:00', type: 'Expense', category: 'Shopping', amount: 54.90, method: 'E-Wallet', description: 'Books at MPH', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 22)), time: '11:00', type: 'Expense', category: 'Phone & Internet', amount: 45, method: 'Online Banking', description: 'Mobile data top-up', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 25)), time: '15:00', type: 'Expense', category: 'Entertainment', amount: 120, method: 'Credit Card', description: 'Concert tickets', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, day - 28)), time: '09:30', type: 'Expense', category: 'Food & Drinks', amount: 35, method: 'Cash', description: 'Weekend brunch', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, 1)), time: '01:00', type: 'Expense', category: 'Other Expenses', amount: 1200, method: 'Online Banking', description: 'Monthly rent - SS2 house', receipt: null, createdAt: nowISO() },
+    { id: uid(), date: formatDate(new Date(y, m, 5)), time: '10:00', type: 'Expense', category: 'Subscriptions', amount: 29.90, method: 'Credit Card', description: 'Adobe Creative Cloud', receipt: null, createdAt: nowISO() },
+  ];
+
+  state.transactions = demoTransactions;
+
+  const goalId0 = uid();
+  const goalId1 = uid();
+  const goalId2 = uid();
+  const goalId3 = uid();
+
+  state.savingsGoals = [
+    { id: goalId0, name: 'Emergency Fund', targetAmount: 15000, currentAmount: 6200, targetDate: formatDate(new Date(y, m + 6, 15)), color: '#10b981', autoSave: false, createdAt: nowISO() },
+    { id: goalId1, name: 'New Smartphone', targetAmount: 3200, currentAmount: 1800, targetDate: formatDate(new Date(y, m + 3, 1)), color: '#3b82f6', autoSave: false, createdAt: nowISO() },
+    { id: goalId2, name: 'Travel to Japan', targetAmount: 8000, currentAmount: 3100, targetDate: formatDate(new Date(y, m + 12, 1)), color: '#8b5cf6', autoSave: false, createdAt: nowISO() },
+    { id: goalId3, name: 'New Computer', targetAmount: 6000, currentAmount: 2200, targetDate: formatDate(new Date(y, m + 9, 1)), color: '#f59e0b', autoSave: false, createdAt: nowISO() }
+  ];
+
+  state.savingsHistory = [
+    { id: uid(), goalId: goalId0, type: 'Deposit', amount: 500, date: formatDate(new Date(y, m, day - 5)), note: 'Salary saving transfer', createdAt: nowISO() },
+    { id: uid(), goalId: goalId0, type: 'Deposit', amount: 300, date: formatDate(new Date(y, m, day - 12)), note: 'Freelance income share', createdAt: nowISO() },
+    { id: uid(), goalId: goalId1, type: 'Deposit', amount: 400, date: formatDate(new Date(y, m, day - 8)), note: 'Saved from shopping budget', createdAt: nowISO() },
+    { id: uid(), goalId: goalId2, type: 'Deposit', amount: 600, date: formatDate(new Date(y, m, day - 3)), note: 'Travel fund contribution', createdAt: nowISO() },
+  ];
+
+  state.budgetCategories = {
+    'Food & Drinks': 600,
+    'Transportation': 150,
+    'Petrol': 200,
+    'Shopping': 400,
+    'Entertainment': 200,
+    'Bills & Utilities': 300,
+    'Phone & Internet': 150,
+    'Insurance': 300,
+    'Healthcare': 200,
+    'Personal Care': 150,
+    'Education': 200,
+    'Family': 300,
+    'Subscriptions': 150,
+    'Other Expenses': 200
+  };
+
+  state.recurringTransactions = [
+    { id: uid(), name: 'Monthly Salary', type: 'Income', category: 'Basic Salary', amount: 4200, frequency: 'Monthly', method: 'Online Banking', description: 'Salary - TechCorp', nextDate: formatDate(new Date(y, m + 1, 1)), active: true, createdAt: nowISO() },
+    { id: uid(), name: 'Rent Payment', type: 'Expense', category: 'Other Expenses', amount: 1200, frequency: 'Monthly', method: 'Online Banking', description: 'House rent - SS2', nextDate: formatDate(new Date(y, m + 1, 1)), active: true, createdAt: nowISO() },
+    { id: uid(), name: 'Internet Bill', type: 'Expense', category: 'Phone & Internet', amount: 120, frequency: 'Monthly', method: 'Online Banking', description: 'Telecom monthly', nextDate: formatDate(new Date(y, m + 1, 10)), active: true, createdAt: nowISO() },
+    { id: uid(), name: 'Phone Plan', type: 'Expense', category: 'Phone & Internet', amount: 45, frequency: 'Monthly', method: 'Online Banking', description: 'Mobile plan top-up', nextDate: formatDate(new Date(y, m + 1, 15)), active: true, createdAt: nowISO() },
+    { id: uid(), name: 'Netflix Subscription', type: 'Expense', category: 'Subscriptions', amount: 39.90, frequency: 'Monthly', method: 'Credit Card', description: 'Netflix monthly', nextDate: formatDate(new Date(y, m + 1, 20)), active: true, createdAt: nowISO() }
+  ];
+
+  state.debts = [
+    { id: uid(), name: 'Credit Card - Axis', totalBalance: 4800, monthlyPayment: 400, dueDate: formatDate(new Date(y, m, 25)), status: 'Active', remainingBalance: 4800, interestRate: 18, createdAt: nowISO() },
+    { id: uid(), name: 'Car Loan - Honda Finance', totalBalance: 35000, monthlyPayment: 850, dueDate: formatDate(new Date(y, m, 15)), status: 'Active', remainingBalance: 22500, interestRate: 4.5, createdAt: nowISO() },
+    { id: uid(), name: 'Personal Loan - Bank Islam', totalBalance: 10000, monthlyPayment: 500, dueDate: formatDate(new Date(y, m, 10)), status: 'Active', remainingBalance: 8000, interestRate: 6.5, createdAt: nowISO() }
+  ];
+
+  state.demoLoaded = true;
+  saveData();
+}
+
+// ========================= TOAST =========================
+let toastTimer;
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast toast-' + type + ' show';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ========================= RENDER HELPERS =========================
+const pageTitles = {
+  dashboard: { title: 'Dashboard', sub: 'Your personal financial overview' },
+  transactions: { title: 'Transactions', sub: 'Track income and expenses' },
+  savings: { title: 'Savings Goals', sub: 'Track your savings targets' },
+  budgets: { title: 'Budget Management', sub: 'Control your monthly spending' },
+  analytics: { title: 'Financial Reports', sub: 'Charts and analytics' },
+  calendar: { title: 'Financial Calendar', sub: 'Daily and monthly financial view' },
+  debts: { title: 'Debts & Commitments', sub: 'Track your liabilities' },
+  settings: { title: 'Settings', sub: 'Customize your experience' }
+};
+
+function renderPage(name) {
+  const pc = document.getElementById('page-content');
+  const title = document.getElementById('page-title');
+  const sub = document.getElementById('page-subtitle');
+  const info = pageTitles[name];
+  if (!info) return;
+  title.textContent = info.title;
+  sub.textContent = info.sub;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === name));
+  pc.innerHTML = '';
+  const fn = pageRenderers[name];
+  if (fn) fn();
+  pc.classList.add('fade-in');
+}
+
+const pageRenderers = {};
+
+// ========================= DASHBOARD =========================
+pageRenderers.dashboard = function() {
+  const pc = document.getElementById('page-content');
+  const r = state.transactionRange || 'This Month';
+  state.transactionRange = r;
+  const rangeLabel = rangeSelectOptions[r] || r;
+
+  const inRangeTx = state.transactions.filter(t => inRange(t, r));
+  const incomes = inRangeTx.filter(t => t.type === 'Income');
+  const expenses = inRangeTx.filter(t => t.type === 'Expense');
+  const totalIncome = incomes.reduce((s, t) => s + t.amount, 0);
+  const totalExpenses = expenses.reduce((s, t) => s + t.amount, 0);
+  const totalBalance = state.transactions.filter(t => t.type === 'Income').reduce((s, t) => s + t.amount, 0) -
+    state.transactions.filter(t => t.type === 'Expense').reduce((s, t) => s + t.amount, 0);
+  const monthlyBudget = state.settings.monthlyBudget || 0;
+  const remainingBudget = monthlyBudget - totalExpenses;
+  const totalSavings = state.savingsGoals.reduce((s, g) => s + g.currentAmount, 0);
+  const savingsRate = totalIncome > 0 ? (totalSavings / totalIncome) * 100 : 0;
+  const budgetPct = monthlyBudget > 0 ? (totalExpenses / monthlyBudget) * 100 : 0;
+  const budgetColor = budgetPct >= 100 ? 'var(--expense)' : budgetPct >= 90 ? 'var(--warn)' : budgetPct >= 70 ? 'var(--warn)' : 'var(--primary)';
+
+  pc.innerHTML = `
+    <div class="grid-3 mb-5">
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Balance</div>
+        <div class="text-3xl font-bold mt-1" style="color:var(--primary)">${money(totalBalance)}</div>
+        <div class="text-xs text-[var(--muted)] mt-1">All time</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Monthly Income</div>
+        <div class="text-3xl font-bold mt-1 text-[var(--income)]">${money(totalIncome)}</div>
+        <div class="text-xs text-[var(--muted)] mt-1">${incomes.length} transactions · ${rangeLabel}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Monthly Expenses</div>
+        <div class="text-3xl font-bold mt-1 text-[var(--expense)]">${money(totalExpenses)}</div>
+        <div class="text-xs text-[var(--muted)] mt-1">${expenses.length} transactions · ${rangeLabel}</div>
+      </div>
+    </div>
+
+    <div class="grid-3 mb-5">
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Savings</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--income)]">${money(totalSavings)}</div>
+        <div class="text-xs text-[var(--muted)] mt-1">${state.savingsGoals.length} goals</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Remaining Budget</div>
+        <div class="text-2xl font-bold mt-1" style="color:${remainingBudget < 0 ? 'var(--expense)' : 'var(--income)'}">${money(Math.max(0, remainingBudget))}</div>
+        <div class="text-xs text-[var(--muted)] mt-1">Budget: ${money(monthlyBudget)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Savings Rate</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--primary)]">${savingsRate.toFixed(1)}%</div>
+        <div class="text-xs text-[var(--muted)] mt-1">Savings / Income × 100</div>
+      </div>
+    </div>
+
+    <div class="card mb-5">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold text-base">Monthly Budget Usage</h3>
+        <div class="text-sm text-[var(--muted)]">${money(totalExpenses)} of ${money(monthlyBudget)} used</div>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" style="width:${Math.min(100, budgetPct)}%; background:${budgetColor}"></div>
+      </div>
+      <div class="flex justify-between mt-2 text-xs text-[var(--muted)]">
+        <span>0%</span><span>70%</span><span>90%</span><span>100%</span>
+      </div>
+      ${budgetPct >= 100 ? `<div class="mt-2 text-sm font-semibold text-[var(--expense)]">⚠️ Budget exceeded! Over by ${money(totalExpenses - monthlyBudget)}</div>` :
+        budgetPct >= 90 ? `<div class="mt-2 text-sm font-semibold text-[var(--warn)]">⚠️ Almost at limit — ${money(monthlyBudget - totalExpenses)} remaining</div>` :
+        budgetPct >= 70 ? `<div class="mt-2 text-sm font-semibold text-[var(--warn)]">⚠️ 70% reached — ${money(monthlyBudget - totalExpenses)} remaining</div>` : ''}
+    </div>
+
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <h3 class="font-bold mb-3">Income vs Expenses</h3>
+        <canvas id="dashIncomeExpenseChart" height="180"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-3">Expense Breakdown</h3>
+        <canvas id="dashExpensePieChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <div class="flex-between mb-3">
+          <h3 class="font-bold">Monthly Financial Summary</h3>
+          <span class="text-xs text-[var(--muted)]">${new Date(today.getFullYear(), today.getMonth(), 1).toLocaleString('en-MY',{month:'long',year:'numeric'})}</span>
+        </div>
+        <div class="space-y-2 text-sm">
+          <div class="flex-between"><span>Total Income</span><span class="font-semibold text-[var(--income)]">${money(totalIncome)}</span></div>
+          <div class="flex-between"><span>Total Expenses</span><span class="font-semibold text-[var(--expense)]">${money(totalExpenses)}</span></div>
+          <div class="flex-between"><span>Net</span><span class="font-semibold ${totalIncome-totalExpenses >=0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${money(totalIncome - totalExpenses)}</span></div>
+          <div class="flex-between"><span>Savings Rate</span><span class="font-semibold text-[var(--primary)]">${savingsRate.toFixed(1)}%</span></div>
+          <div class="flex-between"><span>Transactions</span><span class="font-semibold">${inRangeTx.length}</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="flex-between mb-3">
+          <h3 class="font-bold">Recent Transactions</h3>
+          <button class="btn btn-secondary btn-sm" data-page="transactions" style="padding:4px 10px;font-size:0.8rem">View All</button>
+        </div>
+        <div class="scroll-h">
+          <table>
+            <thead><tr><th>Date</th><th>Description</th><th>Type</th><th>Amount</th></tr></thead>
+            <tbody>
+              ${state.transactions.slice().sort((a,b)=>new Date(b.date+ ' '+b.time) - new Date(a.date+' '+a.time)).slice(0,6).map(t => `
+                <tr>
+                  <td class="text-xs text-[var(--muted)]">${t.date} ${t.time ? '· '+t.time : ''}</td>
+                  <td><div class="truncate-2">${esc(t.description || t.category)}</div></td>
+                  <td><span class="tag ${t.type === 'Income' ? 'tag-income' : 'tag-expense'}">${t.type === 'Income' ? '+' : '-'}</span></td>
+                  <td class="font-semibold ${t.type === 'Income' ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${t.type === 'Income' ? '+' : '-'}${money(t.amount)}</td>
+                </tr>
+              `).join('') || '<tr><td colspan="4" class="empty">No transactions yet</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold">Filter by Period</h3>
+        <div class="pill-group">
+          ${Object.entries(rangeSelectOptions).map(([k,v]) => `
+            <button class="btn btn-sm ${k === r ? 'btn-primary' : 'btn-secondary'}" data-range="${k}">${v}</button>
+          `).join('')}
+          <button class="btn btn-sm ${r === 'Custom' ? 'btn-primary' : 'btn-secondary'}" data-range="Custom">Custom</button>
+        </div>
+      </div>
+      ${r === 'Custom' ? `
+        <div class="flex-center mt-3">
+          <input class="input" id="custom-from" placeholder="From (DD/MM/YYYY)" style="width:150px" value="${state.customRange ? formatDate(state.customRange[0]) : ''}">
+          <span class="text-[var(--muted)]">to</span>
+          <input class="input" id="custom-to" placeholder="To (DD/MM/YYYY)" style="width:150px" value="${state.customRange && state.customRange[1] ? formatDate(state.customRange[1]) : formatDate(today)}">
+          <button class="btn btn-primary btn-sm" id="apply-custom">Apply</button>
+          <button class="btn btn-secondary btn-sm" id="clear-custom">Clear</button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  setTimeout(() => {
+    renderDashIncomeExpenseChart();
+    renderDashExpensePieChart();
+  }, 30);
+
+  pc.querySelectorAll('[data-page]').forEach(b => {
+    b.addEventListener('click', () => renderPage(b.dataset.page));
+  });
+
+  pc.querySelectorAll('[data-range]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.transactionRange = b.dataset.range;
+      if (b.dataset.range === 'Custom') {
+        state.customRange = state.customRange || [new Date(today.getFullYear(), today.getMonth(), 1), new Date(today)];
+      }
+      renderPage('dashboard');
+    });
+  });
+
+  const applyBtn = pc.querySelector('#apply-custom');
+  if (applyBtn) {
+    applyBtn.addEventListener('click', () => {
+      const fromEl = document.getElementById('custom-from');
+      const toEl = document.getElementById('custom-to');
+      const from = parseDate(fromEl.value.trim());
+      const to = parseDate(toEl.value.trim());
+      if (!from || !to || from > to) {
+        showToast('Please enter a valid date range.', 'error');
+        return;
+      }
+      state.customRange = [from, to];
+      state.transactionRange = 'Custom';
+      renderPage('dashboard');
+    });
+  }
+
+  const clearBtn = pc.querySelector('#clear-custom');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      state.customRange = null;
+      state.transactionRange = 'This Month';
+      renderPage('dashboard');
+    });
+  }
+};
+
+const rangeSelectOptions = {
+  'Today': 'Today',
+  'This Week': 'This Week',
+  'This Month': 'This Month',
+  'Last Month': 'Last Month'
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+}
+
+// ========================= CHARTS =========================
+let charts = {};
+
+function destroyChart(key) {
+  if (charts[key]) { charts[key].destroy(); delete charts[key]; }
+}
+
+function getChartColors() {
+  const isDark = state.settings.darkMode;
+  return {
+    text: isDark ? '#94a3b8' : '#64748b',
+    grid: isDark ? '#1f2937' : '#e2e8f0',
+    income: isDark ? '#34d399' : '#10b981',
+    expense: isDark ? '#f87171' : '#ef4444',
+    primary: isDark ? '#60a5fa' : '#2563eb',
+    muted: isDark ? '#94a3b8' : '#64748b'
+  };
+}
+
+function renderDashIncomeExpenseChart() {
+  destroyChart('dashIncomeExpenseChart');
+  const ctx = document.getElementById('dashIncomeExpenseChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    days.push(d);
+  }
+  const labels = days.map(d => formatDate(d));
+  const incomeData = days.map(d => state.transactions.filter(t => t.type === 'Income' && eqDate(toDateTime(t.date, t.time), d)).reduce((s, t) => s + t.amount, 0));
+  const expenseData = days.map(d => state.transactions.filter(t => t.type === 'Expense' && eqDate(toDateTime(t.date, t.time), d)).reduce((s, t) => s + t.amount, 0));
+
+  charts.dashIncomeExpenseChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Income', data: incomeData, backgroundColor: c.income, borderRadius: 4 },
+        { label: 'Expenses', data: expenseData, backgroundColor: c.expense, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, padding: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderDashExpensePieChart() {
+  destroyChart('dashExpensePieChart');
+  const ctx = document.getElementById('dashExpensePieChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const expenses = state.transactions.filter(t => t.type === 'Expense');
+  const byCat = {};
+  expenses.forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const colors = ['#ef4444','#f59e0b','#3b82f6','#8b5cf6','#10b981','#06b6d4','#f97316','#ec4899','#14b8a6','#6366f1','#84cc16','#e11d48','#a855f7','#64748b'];
+  const isDark = state.settings.darkMode;
+  charts.dashExpensePieChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: entries.map(e => e[0]),
+      datasets: [{ data: entries.map(e => e[1]), backgroundColor: entries.map((_, i) => colors[i % colors.length]), borderColor: isDark ? '#131c2e' : '#ffffff', borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            color: c.text,
+            boxWidth: 12,
+            padding: 8,
+            font: { size: 11 },
+            generateLabels: function(chart) {
+              const ds = chart.data.datasets[0];
+              return chart.data.labels.map((label, i) => ({
+                text: label + ' — ' + money(ds.data[i]),
+                fillStyle: ds.backgroundColor[i],
+                strokeStyle: ds.backgroundColor[i],
+                lineWidth: 0,
+                hidden: !chart.getDataVisibility(i),
+                index: i
+              }));
+            }
+          }
+        }
+      }
+    }
+  });
+}
+
+// ========================= TRANSACTIONS PAGE =========================
+pageRenderers.transactions = function() {
+  const pc = document.getElementById('page-content');
+  const r = state.transactionRange || 'This Month';
+  state.transactionRange = r;
+
+  const filtered = getFilteredTransactions();
+
+  const total = filtered.reduce((s, t) => s + t.amount * (t.type === 'Income' ? 1 : -1), 0);
+  const incomeSum = filtered.filter(t => t.type === 'Income').reduce((s, t) => s + t.amount, 0);
+  const expenseSum = filtered.filter(t => t.type === 'Expense').reduce((s, t) => s + t.amount, 0);
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <div class="pill-group">
+        <button class="btn btn-primary btn-sm" id="add-tx">+ Add Transaction</button>
+        <button class="btn btn-secondary btn-sm" id="import-csv">Import CSV</button>
+        <button class="btn btn-secondary btn-sm" id="export-csv">Export CSV</button>
+        <button class="btn btn-secondary btn-sm" id="add-demo">+ Add Demo Data</button>
+      </div>
+      <div class="text-sm text-[var(--muted)]">${filtered.length} transactions · Income ${money(incomeSum)} · Expenses ${money(expenseSum)} · Net ${money(total)}</div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="grid-2" style="grid-template-columns:repeat(auto-fit, minmax(180px,1fr))">
+        <input class="input" id="tx-search" placeholder="Search..." value="${esc(state.txSearch || '')}">
+        <select class="select" id="tx-type">
+          <option value="">All Types</option>
+          <option value="Income" ${state.txType === 'Income' ? 'selected' : ''}>Income</option>
+          <option value="Expense" ${state.txType === 'Expense' ? 'selected' : ''}>Expense</option>
+        </select>
+        <select class="select" id="tx-category">
+          <option value="">All Categories</option>
+          ${[...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => `<option value="${c}" ${state.txCategory === c ? 'selected' : ''}>${c}</option>`).join('')}
+        </select>
+        <select class="select" id="tx-method">
+          <option value="">All Payment Methods</option>
+          ${PAYMENT_METHODS.map(m => `<option value="${m}" ${state.txMethod === m ? 'selected' : ''}>${m}</option>`).join('')}
+        </select>
+        <select class="select" id="tx-sort">
+          <option value="newest" ${state.txSort === 'newest' ? 'selected' : ''}>Newest First</option>
+          <option value="oldest" ${state.txSort === 'oldest' ? 'selected' : ''}>Oldest First</option>
+          <option value="amount-high" ${state.txSort === 'amount-high' ? 'selected' : ''}>Amount (High to Low)</option>
+          <option value="amount-low" ${state.txSort === 'amount-low' ? 'selected' : ''}>Amount (Low to High)</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" id="clear-filters">Clear Filters</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between mb-3">
+        <span class="text-[var(--muted)] font-semibold">Period:</span>
+        <div class="pill-group">
+          ${Object.entries(rangeSelectOptions).map(([k,v]) => `<button class="btn btn-sm ${k===r?'btn-primary':'btn-secondary'}" data-range="${k}">${v}</button>`).join('')}
+          <button class="btn btn-sm ${r==='Custom'?'btn-primary':'btn-secondary'}" data-range="Custom">Custom</button>
+          ${r === 'Custom' && state.customRange ? `<span class="text-xs text-[var(--muted)]">${formatDate(state.customRange[0])} — ${formatDate(state.customRange[1])}</span>` : ''}
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px">Date</th>
+              <th style="width:70px">Time</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Type</th>
+              <th>Method</th>
+              <th>Amount</th>
+              <th style="width:90px">Receipt</th>
+              <th style="width:110px">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length === 0 ? '<tr><td colspan="9" class="empty"><div class="empty-icon">📭</div>No transactions found</div></tr>' :
+              filtered.map(t => `
+                <tr>
+                  <td class="text-xs text-[var(--muted)]">${t.date}</td>
+                  <td class="text-xs text-[var(--muted)]">${t.time || '--:--'}</td>
+                  <td><div class="truncate-2" title="${esc(t.description)}">${esc(t.description || t.category)}</div></td>
+                  <td><span class="chip text-xs">${t.category}</span></td>
+                  <td><span class="tag ${t.type === 'Income' ? 'tag-income' : 'tag-expense'}">${t.type === 'Income' ? '+' : '-'}</span></td>
+                  <td class="text-xs">${t.method}</td>
+                  <td class="font-semibold ${t.type === 'Income' ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${t.type === 'Income' ? '+' : '-'}${money(t.amount)}</td>
+                  <td class="text-center">${t.receipt ? `<img class="receipt-thumb" src="${t.receipt}" alt="receipt" data-id="${t.id}">` : '<span class="text-xs text-[var(--muted)]">—</span>'}</td>
+                  <td class="text-center">
+                    <button class="btn btn-secondary btn-xs" data-action="edit" data-id="${t.id}">✏️</button>
+                    <button class="btn btn-secondary btn-xs" data-action="delete" data-id="${t.id}">🗑️</button>
+                  </td>
+                </tr>
+              `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="text-xs text-[var(--muted)] mt-2">Tip: Click a receipt thumbnail to view full size.</p>
+  `;
+
+  pc.querySelectorAll('[data-range]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.transactionRange = b.dataset.range;
+      if (b.dataset.range === 'Custom') state.customRange = state.customRange || [new Date(today.getFullYear(), today.getMonth(), 1), today];
+      state.txSearch = document.getElementById('tx-search')?.value || '';
+      renderPage('transactions');
+    });
+  });
+
+  const searchEl = document.getElementById('tx-search');
+  if (searchEl) {
+    searchEl.addEventListener('input', () => {
+      state.txSearch = searchEl.value;
+      renderPage('transactions');
+    });
+  }
+
+  ['txType','txCategory','txMethod','txSort'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', () => {
+        state['tx' + id.slice(2)] = el.value;
+        renderPage('transactions');
+      });
+    }
+  });
+
+  const clearBtn = document.getElementById('clear-filters');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      state.txSearch = '';
+      state.txType = '';
+      state.txCategory = '';
+      state.txMethod = '';
+      state.txSort = 'newest';
+      renderPage('transactions');
+    });
+  }
+
+  const addBtn = document.getElementById('add-tx');
+  if (addBtn) addBtn.addEventListener('click', () => openTransactionModal(null));
+
+  pc.querySelectorAll('[data-action]').forEach(b => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.id;
+      const action = b.dataset.action;
+      if (action === 'edit') openTransactionModal(state.transactions.find(t => t.id === id));
+      if (action === 'delete') deleteTransaction(id);
+    });
+  });
+
+  pc.querySelectorAll('.receipt-thumb').forEach(img => {
+    img.addEventListener('click', () => {
+      const id = img.dataset.id;
+      const t = state.transactions.find(x => x.id === id);
+      if (t && t.receipt) window.open(t.receipt, '_blank');
+    });
+  });
+
+  const exportBtn = document.getElementById('export-csv');
+  if (exportBtn) exportBtn.addEventListener('click', exportCSV);
+
+  const importBtn = document.getElementById('import-csv');
+  if (importBtn) importBtn.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.csv';
+    input.onchange = e => importCSV(e.target.files[0]);
+    input.click();
+  });
+
+  const demoBtn = document.getElementById('add-demo');
+  if (demoBtn) demoBtn.addEventListener('click', () => {
+    if (state.transactions.length > 50) { showToast('Too many transactions. Delete some first.', 'error'); return; }
+    const d = new Date();
+    const y = d.getFullYear(), m = d.getMonth();
+    const extra = [
+      { type:'Income', category:'Basic Salary', amount:4200, method:'Online Banking', description:'Monthly salary - TechCorp Sdn Bhd', date:formatDate(new Date(y,m,d.getDate()-3)), time:'09:00' },
+      { type:'Expense', category:'Food & Drinks', amount:45, method:'DuitNow', description:'Lunch - Coffee Bean', date:formatDate(new Date(y,m,d.getDate()-2)), time:'13:00' },
+      { type:'Expense', category:'Petrol', amount:78, method:'Debit Card', description:'Petrol - Petronas', date:formatDate(new Date(y,m,d.getDate()-1)), time:'08:30' },
+      { type:'Expense', category:'Bills & Utilities', amount:180, method:'Online Banking', description:'Electricity - Tenaga Nasional', date:formatDate(new Date(y,m,d.getDate())), time:'10:00' },
+    ];
+    extra.forEach(x => {
+      if (!state.transactions.find(t => t.description === x.description && t.amount === x.amount && t.date === x.date)) {
+        state.transactions.push({ id: uid(), ...x, type:x.type, receipt:null, createdAt: nowISO() });
+      }
+    });
+    saveData();
+    showToast('Demo transactions added.', 'success');
+    renderPage('transactions');
+  });
+};
+
+function getFilteredTransactions() {
+  let list = [...state.transactions];
+  const r = state.transactionRange || 'This Month';
+  list = list.filter(t => inRange(t, r));
+  if (state.txSearch) {
+    const q = state.txSearch.toLowerCase();
+    list = list.filter(t => (t.description || '').toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.method.toLowerCase().includes(q));
+  }
+  if (state.txType) list = list.filter(t => t.type === state.txType);
+  if (state.txCategory) list = list.filter(t => t.category === state.txCategory);
+  if (state.txMethod) list = list.filter(t => t.method === state.txMethod);
+  if (state.txSort === 'newest') list.sort((a, b) => new Date(b.date + ' ' + (b.time || '00:00')) - new Date(a.date + ' ' + (a.time || '00:00')));
+  else if (state.txSort === 'oldest') list.sort((a, b) => new Date(a.date + ' ' + (a.time || '00:00')) - new Date(b.date + ' ' + (b.time || '00:00')));
+  else if (state.txSort === 'amount-high') list.sort((a, b) => b.amount - a.amount);
+  else if (state.txSort === 'amount-low') list.sort((a, b) => a.amount - b.amount);
+  return list;
+}
+
+// ========================= TRANSACTION MODAL =========================
+function openTransactionModal(t) {
+  const isEdit = !!t;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">${isEdit ? 'Edit Transaction' : 'Add Transaction'}</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Date *</label>
+          <input class="input mt-1" id="f-date" type="date" value="${dateInputValue(isEdit ? t.date : today)}" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Time</label>
+          <input class="input mt-1" id="f-time" type="time" value="${isEdit && t.time ? t.time : '00:00'}">
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Amount (RM) *</label>
+            <input class="input mt-1" id="f-amount" type="number" step="0.01" min="0" value="${isEdit ? t.amount : ''}" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Type *</label>
+            <select class="select mt-1" id="f-type">
+              <option value="Income" ${isEdit && t.type==='Income' ? 'selected' : ''}>Income</option>
+              <option value="Expense" ${isEdit && t.type==='Expense' ? 'selected' : ''}>Expense</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Category *</label>
+          <select class="select mt-1" id="f-category"></select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Payment Method</label>
+          <select class="select mt-1" id="f-method">
+            ${PAYMENT_METHODS.map(m => `<option value="${m}" ${isEdit && t.method===m ? 'selected' : ''}>${m}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Description / Notes</label>
+          <input class="input mt-1" id="f-desc" value="${esc(isEdit ? (t.description || '') : '')}" placeholder="e.g. Lunch at restaurant">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Receipt Image (optional)</label>
+          <input class="input mt-1" id="f-receipt" type="file" accept="image/*">
+          ${isEdit && t.receipt ? `<div class="mt-2 flex items-center gap-2"><img src="${t.receipt}" class="receipt-thumb" style="width:80px;height:80px"><span>Current receipt</span><button class="btn btn-secondary btn-sm" id="remove-receipt">Remove</button></div>` : ''}
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button class="btn btn-primary" id="f-save" style="flex:1">${isEdit ? 'Update' : 'Add'} Transaction</button>
+          ${isEdit ? `<button class="btn btn-danger" id="f-delete" style="flex:0 0 auto">Delete</button>` : ''}
+        </div>
+        <p class="text-xs text-[var(--muted)]">Income and expenses are tracked separately. Never mix them.</p>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+
+  const close = () => { overlay.remove(); modal.remove(); };
+  modal.querySelector('#modal-close').addEventListener('click', close);
+  overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); } });
+
+  const typeEl = modal.querySelector('#f-type');
+  const catEl = modal.querySelector('#f-category');
+  typeEl.addEventListener('change', () => {
+    const isIncome = typeEl.value === 'Income';
+    const opts = isIncome
+      ? INCOME_CATEGORIES.map(c => `<option value="${c}">${c}</option>`)
+      : EXPENSE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`);
+    catEl.innerHTML = opts.join('');
+    if (isEdit) catEl.value = t.category;
+  });
+
+  const isIncomeInit = typeEl.value === 'Income';
+  catEl.innerHTML = (isIncomeInit ? INCOME_CATEGORIES : EXPENSE_CATEGORIES).map(c => `<option value="${c}">${c}</option>`).join('');
+  if (isEdit && catEl.querySelector('option[value="'+t.category+'"]')) catEl.value = t.category;
+
+  if (!isEdit) {
+    const receiptInput = modal.querySelector('#f-receipt');
+    receiptInput.addEventListener('change', () => {
+      const f = receiptInput.files[0];
+      if (f) {
+        const url = URL.createObjectURL(f);
+        const existing = modal.querySelector('#receipt-preview');
+        if (existing) existing.remove();
+        const preview = document.createElement('div');
+        preview.id = 'receipt-preview';
+        preview.className = 'mt-2 flex items-center gap-2';
+        preview.innerHTML = `<img src="${url}" class="receipt-thumb" style="width:80px;height:80px"><span class="text-xs text-[var(--muted)]">${f.name}</span>`;
+        receiptInput.parentNode.appendChild(preview);
+      }
+    });
+  }
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const date = normalizeDate(modal.querySelector('#f-date').value);
+    const time = modal.querySelector('#f-time').value || '00:00';
+    const amount = parseFloat(modal.querySelector('#f-amount').value);
+    const type = modal.querySelector('#f-type').value;
+    const category = modal.querySelector('#f-category').value;
+    const method = modal.querySelector('#f-method').value;
+    const desc = modal.querySelector('#f-desc').value.trim();
+
+    if (!date) { showToast('Date is required.', 'error'); return; }
+    if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+
+    const txDate = toDateTime(date, time);
+    const duplicate = state.transactions.find(tx =>
+      eqDate(toDateTime(tx.date, tx.time), txDate) &&
+      Math.abs(tx.amount - amount) < 0.01 &&
+      (tx.description || '').toLowerCase() === (desc || '').toLowerCase()
+    );
+    if (duplicate && !isEdit) {
+      showToast('Similar transaction already exists on this date. Prevented duplicate.', 'error');
+      return;
+    }
+
+    let receipt = isEdit ? t.receipt : null;
+    const existingPreview = modal.querySelector('#receipt-preview');
+    if (existingPreview) {
+      const img = existingPreview.querySelector('img');
+      if (img && img.src.startsWith('blob:')) {
+        receipt = img.src;
+        setTimeout(() => URL.revokeObjectURL(img.src), 60000);
+      }
+    }
+    const removeReceiptBtn = modal.querySelector('#remove-receipt');
+    if (removeReceiptBtn) receipt = null;
+
+    if (isEdit) {
+      const old = state.transactions.find(x => x.id === t.id);
+      if (old) {
+        Object.assign(old, { date, time, amount, type, category, method, description: desc, receipt, updatedAt: nowISO() });
+      }
+      saveData();
+      showToast('Transaction updated.', 'success');
+    } else {
+      state.transactions.push({
+        id: uid(), date, time, type, category, amount, method,
+        description: desc, receipt, createdAt: nowISO()
+      });
+      saveData();
+      showToast('Transaction added.', 'success');
+    }
+    close();
+    renderPage('transactions');
+  });
+
+  if (isEdit) {
+    modal.querySelector('#f-delete').addEventListener('click', () => {
+      if (!confirm(`Delete "${t.description || t.category}" (RM ${t.amount})? This cannot be undone.`)) return;
+      state.transactions = state.transactions.filter(x => x.id !== t.id);
+      saveData();
+      showToast('Transaction deleted.', 'info');
+      close();
+      renderPage('transactions');
+    });
+  }
+
+  setTimeout(() => modal.querySelector('#f-date').focus(), 50);
+}
+
+function deleteTransaction(id) {
+  const t = state.transactions.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm(`Delete "${t.description || t.category}" (RM ${t.amount})? This cannot be undone.`)) return;
+  state.transactions = state.transactions.filter(x => x.id !== id);
+  saveData();
+  showToast('Transaction deleted.', 'info');
+  renderPage('transactions');
+}
+
+// ========================= EXPORT / IMPORT CSV =========================
+function exportCSV() {
+  const rows = [
+    ['Date','Time','Type','Category','Method','Amount','Description','Receipt']
+  ];
+  state.transactions.forEach(t => {
+    rows.push([t.date, t.time || '', t.type, t.category, t.method, t.amount, (t.description || '').replace(/"/g, '""'), t.receipt || '']);
+  });
+  const csv = rows.map(r => r.map(c => {
+    const s = String(c);
+    return s.includes(',') || s.includes('"') || s.includes('\n') ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `mymoney_transactions_${formatDate(today)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exported.', 'success');
+}
+
+function importCSV(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    const text = e.target.result;
+    const lines = text.split(/\r?\n/).filter(l => l.trim());
+    if (lines.length < 2) { showToast('CSV file is empty.', 'error'); return; }
+    const header = lines[0].split(',').map(h => h.trim().toLowerCase());
+    const dateIdx = header.findIndex(h => h === 'date');
+    const timeIdx = header.findIndex(h => h === 'time');
+    const typeIdx = header.findIndex(h => h === 'type');
+    const catIdx = header.findIndex(h => h === 'category');
+    const amtIdx = header.findIndex(h => h === 'amount' || h === 'amount(rm)');
+    const methodIdx = header.findIndex(h => h === 'method' || h === 'paymentmethod');
+    const descIdx = header.findIndex(h => h === 'description' || h === 'notes');
+    if (dateIdx < 0 || typeIdx < 0 || catIdx < 0 || amtIdx < 0) {
+      showToast('CSV must have columns: Date, Time, Type, Category, Amount (and optional Method, Description).', 'error');
+      return;
+    }
+    let added = 0;
+    let skipped = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      const date = cols[dateIdx]?.trim();
+      const time = cols[timeIdx]?.trim() || '00:00';
+      const type = cols[typeIdx]?.trim();
+      const category = cols[catIdx]?.trim();
+      const amount = parseFloat(cols[amtIdx]?.trim());
+      const method = cols[methodIdx]?.trim() || 'Cash';
+      const desc = cols[descIdx]?.trim() || '';
+      if (!date || !type || !category || isNaN(amount) || amount <= 0) { skipped++; continue; }
+      if (type !== 'Income' && type !== 'Expense') { skipped++; continue; }
+      const txDate = toDateTime(date, time);
+      const dup = state.transactions.find(t =>
+        eqDate(toDateTime(t.date, t.time), txDate) &&
+        Math.abs(t.amount - amount) < 0.01 &&
+        (t.description || '').toLowerCase() === (desc || '').toLowerCase()
+      );
+      if (dup) { skipped++; continue; }
+      state.transactions.push({
+        id: uid(), date, time, type, category, amount, method,
+        description: desc, receipt: null, createdAt: nowISO()
+      });
+      added++;
+    }
+    saveData();
+    showToast(`Imported ${added} transactions.${skipped ? ` Skipped ${skipped} invalid/duplicate.` : ''}`, 'success');
+    renderPage('transactions');
+  };
+  reader.readAsText(file);
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; continue; }
+      inQuotes = !inQuotes;
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current);
+  return result;
+}
+
+// ========================= SAVINGS PAGE =========================
+pageRenderers.savings = function() {
+  const pc = document.getElementById('page-content');
+  const totalTarget = state.savingsGoals.reduce((s, g) => s + g.targetAmount, 0);
+  const totalCurrent = state.savingsGoals.reduce((s, g) => s + g.currentAmount, 0);
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <button class="btn btn-primary btn-sm" id="add-goal">+ Add Savings Goal</button>
+      <div class="text-sm text-[var(--muted)]">${state.savingsGoals.length} goals · ${money(totalCurrent)} saved of ${money(totalTarget)} target</div>
+    </div>
+
+    <div class="grid-3 mb-5">
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Targets</div>
+        <div class="text-2xl font-bold mt-1">${money(totalTarget)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Saved</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--income)]">${money(totalCurrent)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Overall Progress</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--primary)]">${totalTarget > 0 ? ((totalCurrent/totalTarget)*100).toFixed(1) : 0}%</div>
+      </div>
+    </div>
+
+    <div class="space-y-4" id="goals-list">
+      ${state.savingsGoals.length === 0 ? '<div class="card empty"><div class="empty-icon">🎯</div>No savings goals yet. Click "+ Add Savings Goal" to start.</div>' :
+        state.savingsGoals.map(g => {
+          const pct = g.targetAmount > 0 ? (g.currentAmount / g.targetAmount) * 100 : 0;
+          const remaining = g.targetAmount - g.currentAmount;
+          const due = parseDate(g.targetDate);
+          const daysLeft = due ? Math.ceil((due - today) / (1000 * 60 * 60 * 24)) : 0;
+          const overdue = daysLeft < 0 && g.currentAmount < g.targetAmount;
+          return `
+            <div class="card">
+              <div class="flex-between mb-3">
+                <div>
+                  <h3 class="font-bold text-lg" style="color:${g.color}">${esc(g.name)}</h3>
+                  <div class="text-sm text-[var(--muted)]">Target: ${money(g.targetAmount)} · Due ${g.targetDate}${overdue ? ' · ⚠️ Overdue' : ''}</div>
+                </div>
+                <div class="pill-group">
+                  <button class="btn btn-secondary btn-sm" data-action="deposit" data-id="${g.id}">+ Deposit</button>
+                  <button class="btn btn-secondary btn-sm" data-action="withdraw" data-id="${g.id}">− Withdraw</button>
+                  <button class="btn btn-secondary btn-sm" data-action="edit" data-id="${g.id}">✏️</button>
+                  <button class="btn btn-danger btn-sm" data-action="delete" data-id="${g.id}">🗑️</button>
+                </div>
+              </div>
+              <div class="progress mb-2">
+                <div class="progress-bar" style="width:${pct}%; background:${g.color}"></div>
+              </div>
+              <div class="flex-between text-sm">
+                <span class="font-semibold">${pct.toFixed(1)}% complete</span>
+                <span class="text-[var(--muted)]">${money(g.currentAmount)} of ${money(g.targetAmount)}</span>
+              </div>
+              <div class="flex-between mt-2 text-xs ${remaining > 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">
+                <span>${remaining > 0 ? `Need ${money(remaining)} more` : '🎉 Goal reached!'}</span>
+                <span>${overdue ? `Overdue by ${Math.abs(daysLeft)} days` : daysLeft > 0 ? `${daysLeft} days left` : 'Due now'}</span>
+              </div>
+              ${g.autoSave ? `<div class="mt-2 text-xs text-[var(--muted)]">🔄 Auto-save active</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+    </div>
+
+    <div class="card mt-5">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold">Recent Savings Activity</h3>
+        <button class="btn btn-secondary btn-sm" id="add-activity">+ Record Activity</button>
+      </div>
+      <div class="overflow-x-auto">
+      <table>
+        <thead><tr><th>Date</th><th>Goal</th><th>Type</th><th>Amount</th><th>Note</th></tr></thead>
+        <tbody>
+          ${state.savingsHistory.length === 0 ? '<tr><td colspan="5" class="empty">No activity recorded.</td></tr>' :
+            state.savingsHistory.slice().sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0,10).map(h => {
+              const g = state.savingsGoals.find(x => x.id === h.goalId);
+              return `
+                <tr>
+                  <td class="text-xs text-[var(--muted)]">${h.date}</td>
+                  <td>${g ? esc(g.name) : '<span class="text-[var(--muted)]">(deleted goal)</span>'}</td>
+                  <td><span class="tag ${h.type === 'Deposit' ? 'tag-income' : 'tag-expense'}">${h.type === 'Deposit' ? '+' : '-'}</span></td>
+                  <td class="font-semibold ${h.type === 'Deposit' ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${h.type === 'Deposit' ? '+' : '-'}${money(h.amount)}</td>
+                  <td class="text-xs">${esc(h.note || '')}</td>
+                </tr>
+              `;
+            }).join('')}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-action]').forEach(b => {
+    b.addEventListener('click', () => {
+      const action = b.dataset.action;
+      const id = b.dataset.id;
+      if (action === 'deposit') openSavingsModal(id, 'Deposit');
+      if (action === 'withdraw') openSavingsModal(id, 'Withdraw');
+      if (action === 'edit') openGoalEditModal(id);
+      if (action === 'delete') deleteGoal(id);
+    });
+  });
+
+  document.getElementById('add-goal')?.addEventListener('click', openGoalModal);
+  document.getElementById('add-activity')?.addEventListener('click', () => {
+    if (state.savingsGoals.length === 0) { showToast('Create a savings goal first.', 'error'); return; }
+    openSavingsModal(state.savingsGoals[0].id, 'Deposit');
+  });
+};
+
+function openSavingsModal(goalId, type) {
+  const g = state.savingsGoals.find(x => x.id === goalId);
+  if (!g) return showToast('Goal not found.', 'error');
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">${type === 'Deposit' ? 'Deposit to ' : 'Withdraw from '}${esc(g.name)}</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div class="text-sm text-[var(--muted)]">Current: ${money(g.currentAmount)} / ${money(g.targetAmount)} · ${g.currentAmount/g.targetAmount*100 || 0}% complete</div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Amount (RM) *</label>
+          <input class="input mt-1" id="f-amount" type="number" step="0.01" min="0.01" placeholder="${type === 'Deposit' ? 'e.g. 500' : 'e.g. 200'}" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Note</label>
+          <input class="input mt-1" id="f-note" placeholder="${type === 'Deposit' ? 'e.g. Salary savings' : 'e.g. Emergency use'}">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">${type === 'Deposit' ? 'Deposit' : 'Withdraw'}</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const amount = parseFloat(modal.querySelector('#f-amount').value);
+    const note = modal.querySelector('#f-note').value.trim();
+    if (isNaN(amount) || amount <= 0) { showToast('Enter a valid amount.', 'error'); return; }
+    if (type === 'Withdraw' && amount > g.currentAmount) { showToast('Withdrawal exceeds current savings.', 'error'); return; }
+    state.savingsHistory.push({
+      id: uid(), goalId: g.id, type, amount, date: formatDate(today), note: note || (type === 'Deposit' ? 'Savings deposit' : 'Savings withdrawal'), createdAt: nowISO()
+    });
+    g.currentAmount = Math.max(0, type === 'Deposit' ? g.currentAmount + amount : g.currentAmount - amount);
+    saveData();
+    showToast(`${type === 'Deposit' ? 'Deposited' : 'Withdrew'} ${money(amount)} to ${g.name}.`, 'success');
+    overlay.remove(); modal.remove();
+    renderPage('savings');
+  });
+  setTimeout(() => modal.querySelector('#f-amount').focus(), 50);
+}
+
+function openGoalModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Add Savings Goal</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Goal Name *</label>
+          <input class="input mt-1" id="f-name" placeholder="e.g. Emergency Fund" list="goal-names">
+          <datalist id="goal-names">
+            <option value="Emergency Fund">
+            <option value="New Smartphone">
+            <option value="New Computer">
+            <option value="Car Fund">
+            <option value="Travel Fund">
+            <option value="General Savings">
+          </datalist>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Target Amount (RM) *</label>
+          <input class="input mt-1" id="f-target" type="number" step="0.01" min="1" placeholder="e.g. 15000" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Target Date (DD/MM/YYYY) *</label>
+          <input class="input mt-1" id="f-date" type="date" value="${dateInputValue(new Date(y, m+6, 1))}" required>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Starting Amount (RM)</label>
+          <input class="input mt-1" id="f-start" type="number" step="0.01" min="0" value="0">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Color</label>
+          <div class="flex gap-2 mt-1 flex-wrap" id="color-picker">
+            ${['#10b981','#3b82f6','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#84cc16','#ec4899','#6366f1','#14b8a6'].map(c => `<span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent" style="background:${c}" data-color="${c}"></span>`).join('')}
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Auto-save (monthly contribution simulator)</label>
+          <select class="select mt-1" id="f-autosave">
+            <option value="">None</option>
+            <option value="100">RM 100 / month</option>
+            <option value="200">RM 200 / month</option>
+            <option value="300">RM 300 / month</option>
+            <option value="500">RM 500 / month</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">Create Goal</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  let selectedColor = '#10b981';
+  document.querySelectorAll('#color-picker span').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedColor = el.dataset.color;
+      document.querySelectorAll('#color-picker span').forEach(s => s.style.borderColor = s.dataset.color === selectedColor ? 'var(--text)' : 'transparent');
+    });
+  });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const name = modal.querySelector('#f-name').value.trim();
+    const target = parseFloat(modal.querySelector('#f-target').value);
+    const date = normalizeDate(modal.querySelector('#f-date').value);
+    const start = parseFloat(modal.querySelector('#f-start').value) || 0;
+    const autoSave = modal.querySelector('#f-autosave').value;
+    if (!name) { showToast('Enter a goal name.', 'error'); return; }
+    if (isNaN(target) || target <= 0) { showToast('Enter a target amount.', 'error'); return; }
+    if (!date) { showToast('Enter a target date.', 'error'); return; }
+    state.savingsGoals.push({
+      id: uid(), name, targetAmount: target, currentAmount: start, targetDate: date,
+      color: selectedColor, autoSave: !!autoSave,
+      createdAt: nowISO()
+    });
+    saveData();
+    showToast(`Goal "${name}" created.`, 'success');
+    overlay.remove(); modal.remove();
+    renderPage('savings');
+  });
+  setTimeout(() => modal.querySelector('#f-name').focus(), 50);
+}
+
+function openGoalEditModal(id) {
+  const g = state.savingsGoals.find(x => x.id === id);
+  if (!g) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Edit Goal</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Goal Name</label>
+          <input class="input mt-1" id="f-name" value="${esc(g.name)}">
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Target Amount (RM)</label>
+            <input class="input mt-1" id="f-target" type="number" step="0.01" value="${g.targetAmount}">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Current Amount (RM)</label>
+            <input class="input mt-1" id="f-current" type="number" step="0.01" value="${g.currentAmount}">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Target Date</label>
+          <input class="input mt-1" id="f-date" type="date" value="${dateInputValue(g.targetDate)}">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Color</label>
+          <div class="flex gap-2 mt-1 flex-wrap" id="color-picker-edit">
+            ${['#10b981','#3b82f6','#8b5cf6','#f59e0b','#ef4444','#06b6d4','#84cc16','#ec4899','#6366f1','#14b8a6'].map(c => `<span class="w-7 h-7 rounded-full cursor-pointer border-2 border-transparent" style="background:${c}" data-color="${c}"></span>`).join('')}
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" id="f-save" style="flex:1">Save</button>
+          <button class="btn btn-secondary" id="f-delete" style="flex:0 0 auto">Delete Goal</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  let selColor = g.color;
+  document.querySelectorAll('#color-picker-edit span').forEach(el => {
+    el.addEventListener('click', () => {
+      selColor = el.dataset.color;
+      document.querySelectorAll('#color-picker-edit span').forEach(s => s.style.borderColor = s.dataset.color === selColor ? 'var(--text)' : 'transparent');
+    });
+  });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const name = modal.querySelector('#f-name').value.trim();
+    const target = parseFloat(modal.querySelector('#f-target').value);
+    const current = parseFloat(modal.querySelector('#f-current').value);
+    const date = normalizeDate(modal.querySelector('#f-date').value);
+    if (!name) { showToast('Enter a goal name.', 'error'); return; }
+    if (isNaN(target) || target <= 0) { showToast('Enter a target amount.', 'error'); return; }
+    if (isNaN(current) || current < 0) { showToast('Enter a valid current amount.', 'error'); return; }
+    g.name = name;
+    g.targetAmount = target;
+    g.currentAmount = current;
+    g.targetDate = date || g.targetDate;
+    g.color = selColor;
+    saveData();
+    showToast('Goal updated.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('savings');
+  });
+  modal.querySelector('#f-delete').addEventListener('click', () => {
+    if (!confirm(`Delete goal "${g.name}"? Its savings history will remain but be orphaned.`)) return;
+    state.savingsGoals = state.savingsGoals.filter(x => x.id !== id);
+    saveData();
+    showToast('Goal deleted.', 'info');
+    overlay.remove(); modal.remove();
+    renderPage('savings');
+  });
+  setTimeout(() => modal.querySelector('#f-name').focus(), 50);
+}
+
+function deleteGoal(id) {
+  const g = state.savingsGoals.find(x => x.id === id);
+  if (!g) return;
+  if (!confirm(`Delete goal "${g.name}"? Its deposits/withdrawals history will remain but be orphaned.`)) return;
+  state.savingsGoals = state.savingsGoals.filter(x => x.id !== id);
+  saveData();
+  showToast('Goal deleted.', 'info');
+  renderPage('savings');
+}
+
+// ========================= BUDGETS PAGE =========================
+pageRenderers.budgets = function() {
+  const pc = document.getElementById('page-content');
+  const r = state.transactionRange || 'This Month';
+  state.transactionRange = r;
+  const inRangeTx = state.transactions.filter(t => inRange(t, r) && t.type === 'Expense');
+  const monthlyBudget = state.settings.monthlyBudget || 0;
+  const totalExpenses = inRangeTx.reduce((s, t) => s + t.amount, 0);
+  const overallUsedPct = monthlyBudget > 0 ? (totalExpenses / monthlyBudget) * 100 : 0;
+  const overallRemaining = monthlyBudget - totalExpenses;
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <div class="text-sm text-[var(--muted)]">Period: ${rangeSelectOptions[r] || r}</div>
+      <button class="btn btn-primary btn-sm" id="set-monthly-budget">Set Monthly Budget</button>
+    </div>
+
+    <div class="card mb-5">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold">Monthly Overall Budget</h3>
+        <div class="text-sm text-[var(--muted)]">${money(totalExpenses)} used of ${money(monthlyBudget)}</div>
+      </div>
+      <div class="progress mb-2">
+        <div class="progress-bar" style="width:${Math.min(100, overallUsedPct)}%; background:${overallUsedPct >= 100 ? 'var(--expense)' : overallUsedPct >= 90 ? 'var(--warn)' : overallUsedPct >= 70 ? 'var(--warn)' : 'var(--primary)'}"></div>
+      </div>
+      <div class="flex-between text-sm">
+        <span class="font-semibold">${overallUsedPct.toFixed(1)}% used</span>
+        <span class="${overallRemaining < 0 ? 'text-[var(--expense)]' : 'text-[var(--income)]'}">${overallRemaining < 0 ? 'Over by ' : ''}RM ${Math.abs(overallRemaining).toLocaleString('en-MY',{minimumFractionDigits:2})} remaining</span>
+      </div>
+      ${overallUsedPct >= 100 ? `<div class="mt-2 text-sm font-semibold text-[var(--expense)]">⚠️ Budget exceeded!</div>` :
+        overallUsedPct >= 90 ? `<div class="mt-2 text-sm font-semibold text-[var(--warn)]">⚠️ Almost at limit — ${money(monthlyBudget - totalExpenses)} remaining</div>` :
+        overallUsedPct >= 70 ? `<div class="mt-2 text-sm font-semibold text-[var(--warn)]">⚠️ 70% reached</div>` : ''}
+    </div>
+
+    <div class="card mb-5">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold">Category Budgets</h3>
+        <button class="btn btn-secondary btn-sm" id="add-cat-budget">+ Add Category Budget</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Budget</th>
+              <th>Spent</th>
+              <th>Remaining</th>
+              <th>Usage %</th>
+              <th>Status</th>
+              <th style="width:100px">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${EXPENSE_CATEGORIES.map(cat => {
+              const budget = state.budgetCategories[cat] || 0;
+              const spent = inRangeTx.filter(t => t.category === cat).reduce((s, t) => s + t.amount, 0);
+              const remaining = budget - spent;
+              const pct = budget > 0 ? (spent / budget) * 100 : 0;
+              const status = pct >= 100 ? 'danger' : pct >= 90 ? 'warn' : pct >= 70 ? 'warn' : 'ok';
+              const statusLabel = status === 'danger' ? '🔴 Exceeded' : status === 'warn' ? '🟡 High' : budget > 0 ? '🟢 On track' : '—';
+              return `
+                <tr>
+                  <td><span class="chip">${cat}</span></td>
+                  <td class="font-semibold">${budget > 0 ? money(budget) : '<span class="text-[var(--muted)]">Not set</span>'}</td>
+                  <td class="font-semibold text-[var(--expense)]">${money(spent)}</td>
+                  <td class="${remaining < 0 ? 'text-[var(--expense)]' : 'text-[var(--income)]'}">${money(Math.max(0, remaining))}</td>
+                  <td>${budget > 0 ? pct.toFixed(0) + '%' : '—'}</td>
+                  <td><span class="badge-${status}">${statusLabel}</span></td>
+                  <td class="text-center">
+                    <button class="btn btn-secondary btn-xs" data-cat="${cat}" data-action="edit-budget">✏️</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="flex-between mb-3">
+        <h3 class="font-bold">Weekly Spending Limits</h3>
+        <button class="btn btn-secondary btn-sm" id="add-week-limit">+ Add Weekly Limit</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Week Of</th><th>Limit (RM)</th><th>Spent</th><th>Remaining</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            ${getWeekLimits().map((w, i) => {
+              const spent = inRangeTx.filter(t => {
+                const d = toDateTime(t.date, t.time);
+                return d >= w.start && d <= w.end;
+              }).reduce((s, t) => s + t.amount, 0);
+              const remaining = w.limit - spent;
+              const pct = w.limit > 0 ? (spent / w.limit) * 100 : 0;
+              const status = pct >= 100 ? 'danger' : pct >= 90 ? 'warn' : pct >= 70 ? 'warn' : 'ok';
+              const statusLabel = status === 'danger' ? '🔴 Over' : status === 'warn' ? '🟡 High' : '🟢 On track';
+              return `
+                <tr>
+                  <td class="text-xs text-[var(--muted)]">${formatDate(w.start)} — ${formatDate(w.end)}</td>
+                  <td class="font-semibold">${money(w.limit)}</td>
+                  <td class="font-semibold text-[var(--expense)]">${money(spent)}</td>
+                  <td class="${remaining < 0 ? 'text-[var(--expense)]' : 'text-[var(--income)]'}">${money(Math.max(0, remaining))}</td>
+                  <td>${pct.toFixed(0)}%</td>
+                  <td><span class="badge-${status}">${statusLabel}</span></td>
+                  <td class="text-center"><button class="btn btn-secondary btn-xs" data-week="${i}" data-action="edit-week">✏️</button></td>
+                </tr>
+              `;
+            }).join('') || '<tr><td colspan="6" class="empty">No weekly limits set. Click "+ Add Weekly Limit" to add one.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mt-4 text-xs text-[var(--muted)]">
+      <p>💡 Budgets are based on ${rangeSelectOptions[r] || r} transactions. Set category budgets to track spending within each category.</p>
+    </div>
+  `;
+
+  document.getElementById('set-monthly-budget')?.addEventListener('click', openMonthlyBudgetModal);
+  document.getElementById('add-cat-budget')?.addEventListener('click', () => {
+    const cats = EXPENSE_CATEGORIES.filter(c => !state.budgetCategories[c]);
+    if (cats.length === 0) { showToast('All categories already have budgets.', 'info'); return; }
+    openCatBudgetModal(cats[0]);
+  });
+  document.querySelectorAll('[data-action="edit-budget"]').forEach(b => b.addEventListener('click', () => openCatBudgetModal(b.dataset.cat)));
+  document.querySelectorAll('[data-action="edit-week"]').forEach(b => b.addEventListener('click', () => openWeekLimitModal(parseInt(b.dataset.week))));
+  document.getElementById('add-week-limit')?.addEventListener('click', () => openWeekLimitModal(null));
+
+  if (getWeekLimits().length === 0) {
+    state.weeklyLimits = [];
+    for (let i = 0; i < 4; i++) {
+      const start = new Date(today.getFullYear(), today.getMonth(), 1 + i * 7);
+      state.weeklyLimits.push({ id: uid(), start: start, end: new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999), limit: 0, createdAt: nowISO() });
+    }
+    saveData();
+    renderPage('budgets');
+    return;
+  }
+};
+
+function getWeekLimits() {
+  return (state.weeklyLimits || []).map(w => {
+    const s = parseDate(w.start);
+    const e = parseDate(w.end);
+    return { ...w, start: s || new Date(w.start), end: e || (s ? new Date(s.getTime() + 6*24*3600*1000 - 1) : new Date(w.end)) };
+  });
+}
+
+function openMonthlyBudgetModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Set Monthly Budget</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Monthly Budget (RM) *</label>
+          <input class="input mt-1" id="f-budget" type="number" step="0.01" min="0" value="${state.settings.monthlyBudget || 4000}" required>
+        </div>
+        <p class="text-xs text-[var(--muted)]">This is your total monthly spending limit. It applies to all expenses combined.</p>
+        <button class="btn btn-primary" id="f-save" style="width:100%">Save Budget</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const budget = parseFloat(modal.querySelector('#f-budget').value);
+    if (isNaN(budget) || budget < 0) { showToast('Enter a valid budget.', 'error'); return; }
+    state.settings.monthlyBudget = budget;
+    saveData();
+    showToast('Monthly budget updated.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('budgets');
+  });
+  setTimeout(() => modal.querySelector('#f-budget').focus(), 50);
+}
+
+function openCatBudgetModal(category) {
+  const current = state.budgetCategories[category] || 0;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">${current > 0 ? 'Edit' : 'Add'} Category Budget</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Category</label>
+          <input class="input mt-1" id="f-cat" value="${category}" disabled>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Monthly Budget (RM)</label>
+          <input class="input mt-1" id="f-budget" type="number" step="0.01" min="0" value="${current}" placeholder="0 to remove">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">${current > 0 ? 'Update' : 'Set'} Budget</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const budget = parseFloat(modal.querySelector('#f-budget').value);
+    if (isNaN(budget) || budget < 0) { showToast('Enter a valid budget.', 'error'); return; }
+    if (budget <= 0) delete state.budgetCategories[category];
+    else state.budgetCategories[category] = budget;
+    saveData();
+    showToast('Category budget updated.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('budgets');
+  });
+  setTimeout(() => modal.querySelector('#f-budget').focus(), 50);
+}
+
+function openWeekLimitModal(index) {
+  const limits = getWeekLimits();
+  let w;
+  if (index !== null && index < limits.length) {
+    w = limits[index];
+  } else {
+    const start = new Date(today);
+    start.setDate(start.getDate() - start.getDay());
+    start.setHours(0,0,0,0);
+    w = { id: uid(), start, end: new Date(start.getTime() + 6*24*3600*1000 - 1), limit: 0, createdAt: nowISO() };
+  }
+  if (!w.end) w.end = new Date(w.start.getTime() + 6*24*3600*1000 - 1);
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Set Weekly Spending Limit</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Week Starting</label>
+          <input class="input mt-1" id="f-start" type="date" value="${dateInputValue(w.start)}">
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Weekly Limit (RM)</label>
+          <input class="input mt-1" id="f-limit" type="number" step="0.01" min="0" value="${w.limit}" placeholder="0 to remove">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">${w.id && limits.some(l => l.id === w.id) ? 'Update' : 'Set'} Limit</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const start = parseDate(modal.querySelector('#f-start').value);
+    const limit = parseFloat(modal.querySelector('#f-limit').value);
+    if (!start) { showToast('Enter a valid start date.', 'error'); return; }
+    if (isNaN(limit) || limit < 0) { showToast('Enter a valid limit.', 'error'); return; }
+    w.start = start;
+    w.end = new Date(start.getTime() + 6*24*3600*1000 - 1);
+    w.limit = limit;
+    if (limit <= 0) {
+      state.weeklyLimits = state.weeklyLimits.filter(l => l.id !== w.id);
+    } else {
+      const existing = state.weeklyLimits.find(l => l.id === w.id);
+      if (existing) Object.assign(existing, { start: w.start, end: w.end, limit: w.limit });
+      else state.weeklyLimits.push(w);
+    }
+    saveData();
+    showToast('Weekly limit updated.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('budgets');
+  });
+  setTimeout(() => modal.querySelector('#f-start').focus(), 50);
+}
+
+// ========================= ANALYTICS PAGE =========================
+pageRenderers.analytics = function() {
+  const pc = document.getElementById('page-content');
+  const r = state.transactionRange || 'This Month';
+  state.transactionRange = r;
+
+  const expenses = state.transactions.filter(t => t.type === 'Expense');
+  const incomes = state.transactions.filter(t => t.type === 'Income');
+
+  const minDate = expenses.length + incomes.length > 0
+    ? new Date(Math.min(...state.transactions.map(t => new Date(t.date + ' ' + (t.time || '00:00')))))
+    : today;
+  const maxDate = new Date(Math.max(...state.transactions.map(t => new Date(t.date + ' ' + (t.time || '00:00')))));
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <div class="text-sm text-[var(--muted)]">Period: ${rangeSelectOptions[r] || r}</div>
+      <div class="pill-group">
+        <button class="btn btn-secondary btn-sm" id="gen-monthly-report">📄 Monthly Report</button>
+        <button class="btn btn-secondary btn-sm" id="gen-yearly-report">📄 Yearly Report</button>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <h3 class="font-bold mb-3">Daily Spending</h3>
+        <canvas id="dailyChart" height="180"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-3">Weekly Spending</h3>
+        <canvas id="weeklyChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <h3 class="font-bold mb-3">Monthly Spending Trend</h3>
+        <canvas id="monthlyTrendChart" height="180"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-3">Income vs Expenses (Monthly)</h3>
+        <canvas id="incomeExpenseMonthlyChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <h3 class="font-bold mb-3">Expense Category Breakdown</h3>
+        <canvas id="categoryBreakdownChart" height="200"></canvas>
+      </div>
+      <div class="card">
+        <h3 class="font-bold mb-3">Savings Growth</h3>
+        <canvas id="savingsGrowthChart" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="card mb-5">
+      <h3 class="font-bold mb-3">Key Metrics</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Total Income (All time)</td><td class="font-semibold text-[var(--income)]">${money(incomes.reduce((s,t)=>s+t.amount,0))}</td></tr>
+            <tr><td>Total Expenses (All time)</td><td class="font-semibold text-[var(--expense)]">${money(expenses.reduce((s,t)=>s+t.amount,0))}</td></tr>
+            <tr><td>Net Balance</td><td class="font-semibold ${incomes.reduce((s,t)=>s+t.amount,0) - expenses.reduce((s,t)=>s+t.amount,0) >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${money(incomes.reduce((s,t)=>s+t.amount,0) - expenses.reduce((s,t)=>s+t.amount,0))}</td></tr>
+            <tr><td>Average Daily Expense</td><td class="font-semibold">${money(expenses.length ? expenses.reduce((s,t)=>s+t.amount,0) / Math.max(1, daysBetween(minDate, maxDate)) : 0)}</td></tr>
+            <tr><td>Average Weekly Expense</td><td class="font-semibold">${money(expenses.length ? (expenses.reduce((s,t)=>s+t.amount,0) / Math.max(1, weeksBetween(minDate, maxDate))) : 0)}</td></tr>
+            <tr><td>Average Monthly Expense</td><td class="font-semibold">${money(expenses.length ? (expenses.reduce((s,t)=>s+t.amount,0) / Math.max(1, monthsBetween(minDate, maxDate))) : 0)}</td></tr>
+            <tr><td>Savings Rate</td><td class="font-semibold text-[var(--primary)]">${incomes.reduce((s,t)=>s+t.amount,0) > 0 ? ((state.savingsGoals.reduce((s,g)=>s+g.currentAmount,0) / incomes.reduce((s,t)=>s+t.amount,0))*100).toFixed(1) : 0}%</td></tr>
+            <tr><td>Highest Spending Category</td><td class="font-semibold">${topCategory()}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="font-bold mb-3">Month-to-Month Spending Comparison</h3>
+      <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Month</th><th>Expenses</th><th>Income</th><th>Net</th><th>Savings Contributions</th></tr></thead>
+          <tbody>
+            ${monthlyComparison().map(row => `
+              <tr>
+                <td class="font-semibold">${row.month}</td>
+                <td class="text-[var(--expense)] font-semibold">${money(row.expenses)}</td>
+                <td class="text-[var(--income)] font-semibold">${money(row.income)}</td>
+                <td class="${row.net >= 0 ? 'text-[var(--income)]' : 'text-[var(--expense)]'} font-semibold">${money(row.net)}</td>
+                <td>${money(row.savings)}</td>
+              </tr>
+            `).join('') || '<tr><td colspan="5" class="empty">Not enough data for comparison.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  setTimeout(() => {
+    renderDailyChart();
+    renderWeeklyChart();
+    renderMonthlyTrendChart();
+    renderIncomeExpenseMonthlyChart();
+    renderCategoryBreakdownChart();
+    renderSavingsGrowthChart();
+  }, 30);
+};
+
+function daysBetween(a, b) {
+  return Math.max(1, Math.round((b - a) / (1000 * 60 * 60 * 24)) + 1);
+}
+function weeksBetween(a, b) {
+  return Math.max(1, Math.round((b - a) / (1000 * 60 * 60 * 24 * 7)) + 1);
+}
+function monthsBetween(a, b) {
+  return Math.max(1, (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth()) + 1);
+}
+
+function topCategory() {
+  const byCat = {};
+  state.transactions.filter(t => t.type === 'Expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+  const e = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  return e.length ? `${e[0][0]} (${money(e[0][1])})` : '—';
+}
+
+function monthlyComparison() {
+  const months = {};
+  state.transactions.forEach(t => {
+    const d = new Date(t.date + ' ' + (t.time || '00:00'));
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (!months[key]) months[key] = { month: d.toLocaleString('en-MY', { month: 'short', year: 'numeric' }), expenses: 0, income: 0 };
+    if (t.type === 'Expense') months[key].expenses += t.amount;
+    else months[key].income += t.amount;
+  });
+  state.savingsHistory.forEach(h => {
+    const d = new Date(h.date);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (months[key]) months[key].savings = (months[key].savings || 0) + h.amount;
+  });
+  return Object.values(months).sort((a, b) => {
+    const [ya, ma] = a.month.split(' ');
+    const [yb, mb] = b.month.split(' ');
+    const dA = new Date(ya, ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(ma), 1);
+    const dB = new Date(yb, ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(mb), 1);
+    return dA - dB;
+  }).slice(-12).reverse();
+}
+
+function renderDailyChart() {
+  destroyChart('dailyChart');
+  const ctx = document.getElementById('dailyChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const r = state.transactionRange || 'This Month';
+  let days;
+  if (r === 'Last Month') {
+    const lm = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    days = [];
+    for (let i = daysInMonth(lm) - 1; i >= 0; i--) {
+      days.push(new Date(lm.getFullYear(), lm.getMonth(), i + 1));
+    }
+  } else if (r === 'This Month' || r === 'This Week' || r === 'Today') {
+    const start = r === 'Today' ? today : (r === 'This Week' ? startOfWeek(today) : monthstart(today));
+    days = [];
+    const end = r === 'Today' ? today : (r === 'This Week' ? endOfWeek(today) : monthend(today));
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+      days.push(new Date(d));
+    }
+  } else if (r === 'Custom' && state.customRange) {
+    const [s, e] = state.customRange;
+    days = [];
+    for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+      days.push(new Date(d));
+    }
+  } else {
+    days = [];
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      days.push(d);
+    }
+  }
+
+  const labels = days.map(d => formatDate(d));
+  const data = days.map(d => state.transactions.filter(t => t.type === 'Expense' && eqDate(toDateTime(t.date, t.time), d)).reduce((s, t) => s + t.amount, 0));
+
+  charts.dailyChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{ label: 'Daily Expenses', data, borderColor: c.expense, backgroundColor: c.expense + '22', fill: true, tension: 0.3, pointRadius: 2, pointHoverRadius: 5 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 45 }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function daysInMonth(d) { return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+
+function renderWeeklyChart() {
+  destroyChart('weeklyChart');
+  const ctx = document.getElementById('weeklyChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const r = state.transactionRange || 'This Month';
+
+  let weeks = [];
+  if (r === 'Last Month') {
+    const lm = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    const startW = startOfWeek(lm);
+    for (let w = new Date(startW); w <= lm; w.setDate(w.getDate() + 7)) {
+      weeks.push({ start: new Date(w), end: new Date(w.getTime() + 6*24*3600*1000) });
+    }
+    weeks = weeks.filter(w => w.start.getMonth() === lm.getMonth());
+  } else if (r === 'This Month') {
+    const start = monthstart(today);
+    const end = monthend(today);
+    const startW = startOfWeek(start);
+    for (let w = new Date(startW); w <= end; w.setDate(w.getDate() + 7)) {
+      weeks.push({ start: new Date(w), end: new Date(w.getTime() + 6*24*3600*1000) });
+    }
+  } else if (r === 'This Week') {
+    weeks = [{ start: startOfWeek(today), end: endOfWeek(today) }];
+  } else if (r === 'Custom' && state.customRange) {
+    const [s, e] = state.customRange;
+    const startW = startOfWeek(s);
+    for (let w = new Date(startW); w <= e; w.setDate(w.getDate() + 7)) {
+      weeks.push({ start: new Date(w), end: new Date(w.getTime() + 6*24*3600*1000) });
+    }
+  } else {
+    for (let i = 11; i >= 0; i--) {
+      const end = new Date(today);
+      end.setDate(end.getDate() - i * 7 + 6);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 6);
+      weeks.push({ start, end });
+    }
+  }
+
+  const labels = weeks.map(w => `${formatDate(w.start)} — ${formatDate(w.end)}`);
+  const data = weeks.map(w => state.transactions.filter(t => {
+    const d = toDateTime(t.date, t.time);
+    return t.type === 'Expense' && d >= w.start && d <= w.end;
+  }).reduce((s, t) => s + t.amount, 0));
+
+  charts.weeklyChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Weekly Expenses', data, backgroundColor: c.expense, borderRadius: 4 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 9 }, maxRotation: 45 }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderMonthlyTrendChart() {
+  destroyChart('monthlyTrendChart');
+  const ctx = document.getElementById('monthlyTrendChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const months = monthlyComparison();
+
+  charts.monthlyTrendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: months.map(m => m.month),
+      datasets: [{
+        label: 'Monthly Expenses',
+        data: months.map(m => m.expenses),
+        borderColor: c.expense,
+        backgroundColor: c.expense + '22',
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderIncomeExpenseMonthlyChart() {
+  destroyChart('incomeExpenseMonthlyChart');
+  const ctx = document.getElementById('incomeExpenseMonthlyChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const months = monthlyComparison();
+  charts.incomeExpenseMonthlyChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.month),
+      datasets: [
+        { label: 'Income', data: months.map(m => m.income), backgroundColor: c.income, borderRadius: 4 },
+        { label: 'Expenses', data: months.map(m => m.expenses), backgroundColor: c.expense, borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderCategoryBreakdownChart() {
+  destroyChart('categoryBreakdownChart');
+  const ctx = document.getElementById('categoryBreakdownChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const byCat = {};
+  state.transactions.filter(t => t.type === 'Expense').forEach(t => { byCat[t.category] = (byCat[t.category] || 0) + t.amount; });
+  const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const colors = ['#ef4444','#f59e0b','#3b82f6','#8b5cf6','#10b981','#06b6d4','#f97316','#ec4899','#14b8a6','#6366f1','#84cc16','#e11d48','#a855f7','#64748b'];
+  charts.categoryBreakdownChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: entries.map(e => e[0]),
+      datasets: [{ label: 'Expenses by Category', data: entries.map(e => e[1]), backgroundColor: entries.map((_, i) => colors[i % colors.length]), borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 } }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+function renderSavingsGrowthChart() {
+  destroyChart('savingsGrowthChart');
+  const ctx = document.getElementById('savingsGrowthChart');
+  if (!ctx) return;
+  const c = getChartColors();
+  const goalIds = state.savingsGoals.map(g => g.id);
+  const historyByGoal = {};
+  goalIds.forEach(id => { historyByGoal[id] = []; });
+  state.savingsHistory.forEach(h => {
+    if (historyByGoal[h.goalId]) {
+      historyByGoal[h.goalId].push(h);
+    }
+  });
+
+  const labels = [];
+  const datasets = [];
+  const colorMap = {};
+  state.savingsGoals.forEach(g => { colorMap[g.id] = g.color; });
+
+  const allDates = new Set();
+  state.savingsHistory.forEach(h => allDates.add(h.date));
+  const sortedDates = Array.from(allDates).sort();
+  labels.push(...sortedDates);
+
+  goalIds.forEach(gid => {
+    const goal = state.savingsGoals.find(g => g.id === gid);
+    if (!goal) return;
+    let cum = 0;
+    const data = sortedDates.map(d => {
+      const dayHist = historyByGoal[gid] ? historyByGoal[gid].filter(h => h.date === d && h.type === 'Deposit') : [];
+      cum += dayHist.reduce((s, h) => s + h.amount, 0);
+      return cum;
+    });
+    datasets.push({
+      label: goal.name,
+      data,
+      borderColor: colorMap[gid] || c.primary,
+      backgroundColor: (colorMap[gid] || c.primary) + '22',
+      fill: false,
+      tension: 0.3,
+      pointRadius: 2
+    });
+  });
+
+  if (datasets.length === 0) {
+    labels.push(formatDate(today));
+    datasets.push({ label: 'No goals', data: [0], borderColor: c.muted });
+  }
+
+  charts.savingsGrowthChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: c.text, boxWidth: 12, font: { size: 10 } } } },
+      scales: {
+        x: { ticks: { color: c.text, font: { size: 10 }, maxRotation: 45 }, grid: { color: c.grid } },
+        y: { ticks: { color: c.text, font: { size: 10 }, callback: v => 'RM ' + v.toFixed(0) }, grid: { color: c.grid } }
+      }
+    }
+  });
+}
+
+// ========================= REPORTS =========================
+function generateMonthlyReport() {
+  const r = state.transactionRange || 'This Month';
+  const inRangeTx = state.transactions.filter(t => inRange(t, r));
+  const incomes = inRangeTx.filter(t => t.type === 'Income');
+  const expenses = inRangeTx.filter(t => t.type === 'Expense');
+  const totalIncome = incomes.reduce((s, t) => s + t.amount, 0);
+  const totalExpenses = expenses.reduce((s, t) => s + t.amount, 0);
+  const net = totalIncome - totalExpenses;
+  const budget = state.settings.monthlyBudget || 0;
+  const savings = state.savingsGoals.reduce((s, g) => s + g.currentAmount, 0);
+  const savingsRate = totalIncome > 0 ? (savings / totalIncome) * 100 : 0;
+
+  let txt = `MYMONEY MANAGER — MONTHLY FINANCIAL REPORT\n`;
+  txt += `Generated: ${formatDate(today)} ${formatTime(new Date())}\n`;
+  txt += `Period: ${rangeSelectOptions[r] || r}\n`;
+  txt += `=`.repeat(50) + '\n\n';
+  txt += `SUMMARY\n`;
+  txt += `Total Income:     ${money(totalIncome)}\n`;
+  txt += `Total Expenses:   ${money(totalExpenses)}\n`;
+  txt += `Net Balance:      ${money(net)}\n`;
+  txt += `Monthly Budget:   ${money(budget)}\n`;
+  txt += `Budget Used:      ${(totalExpenses/budget*100).toFixed(1)}%\n`;
+  txt += `Remaining Budget: ${money(budget - totalExpenses)}\n`;
+  txt += `Total Savings:    ${money(savings)}\n`;
+  txt += `Savings Rate:     ${savingsRate.toFixed(1)}%\n\n`;
+  txt += `=`.repeat(50) + '\n';
+  txt += `INCOME BY CATEGORY\n`;
+  const incByCat = {};
+  incomes.forEach(t => { incByCat[t.category] = (incByCat[t.category] || 0) + t.amount; });
+  Object.entries(incByCat).sort((a,b) => b[1]-a[1]).forEach(([c, a]) => { txt += `  ${c.padEnd(25)} ${money(a)}\n`; });
+  txt += `\nEXPENSES BY CATEGORY\n`;
+  const expByCat = {};
+  expenses.forEach(t => { expByCat[t.category] = (expByCat[t.category] || 0) + t.amount; });
+  Object.entries(expByCat).sort((a,b) => b[1]-a[1]).forEach(([c, a]) => { txt += `  ${c.padEnd(25)} ${money(a)}\n`; });
+  txt += `\nPAYMENT METHODS (Expenses)\n`;
+  const byMethod = {};
+  expenses.forEach(t => { byMethod[t.method] = (byMethod[t.method] || 0) + t.amount; });
+  Object.entries(byMethod).sort((a,b) => b[1]-a[1]).forEach(([m, a]) => { txt += `  ${m.padEnd(25)} ${money(a)}\n`; });
+  txt += `\nTOP 5 EXPENSES\n`;
+  expenses.slice().sort((a,b) => b.amount - a.amount).slice(0,5).forEach((t, i) => {
+    txt += `  ${i+1}. ${t.date} ${t.time ? t.time : ''} — ${t.description || t.category} — ${money(t.amount)}\n`;
+  });
+  txt += `\n\nFULL TRANSACTION LIST\n`;
+  txt += `=`.repeat(50) + '\n';
+  inRangeTx.sort((a, b) => new Date(b.date + ' ' + b.time) - new Date(a.date + ' ' + a.time)).forEach(t => {
+    txt += `${t.date} ${t.time || '--:--'} | ${t.type.padEnd(8)} | ${t.category.padEnd(20)} | ${money(t.amount).padStart(12)} | ${t.method.padEnd(15)} | ${t.description || ''}\n`;
+  });
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MyMoney_Monthly_Report_${formatDate(today)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Monthly report downloaded.', 'success');
+}
+
+function generateYearlyReport() {
+  const y = today.getFullYear();
+  const months = [];
+  for (let m = 0; m < 12; m++) {
+    const start = new Date(y, m, 1);
+    const end = new Date(y, m + 1, 0, 23, 59, 59, 999);
+    const inc = state.transactions.filter(t => { const d = new Date(t.date + ' ' + (t.time || '00:00')); return t.type === 'Income' && d >= start && d <= end; }).reduce((s, t) => s + t.amount, 0);
+    const exp = state.transactions.filter(t => { const d = new Date(t.date + ' ' + (t.time || '00:00')); return t.type === 'Expense' && d >= start && d <= end; }).reduce((s, t) => s + t.amount, 0);
+    const net = inc - exp;
+    const monthName = new Date(y, m, 1).toLocaleString('en-MY', { month: 'long' });
+    months.push({ month: monthName, income: inc, expenses: exp, net });
+  }
+  const totalInc = months.reduce((s, m) => s + m.income, 0);
+  const totalExp = months.reduce((s, m) => s + m.expenses, 0);
+
+  let txt = `MYMONEY MANAGER — YEARLY FINANCIAL REPORT\n`;
+  txt += `Year: ${y}\n`;
+  txt += `Generated: ${formatDate(today)}\n`;
+  txt += `=`.repeat(50) + '\n\n';
+  txt += `TOTAL INCOME:  ${money(totalInc)}\n`;
+  txt += `TOTAL EXPENSES: ${money(totalExp)}\n`;
+  txt += `NET:           ${money(totalInc - totalExp)}\n\n`;
+  txt += `=`.repeat(50) + '\nMONTHLY BREAKDOWN\n';
+  txt += `=`.repeat(50) + '\n';
+  months.forEach(m => {
+    txt += `${m.month.padEnd(12)} Income: ${money(m.income).padStart(10)}  Expenses: ${money(m.expenses).padStart(10)}  Net: ${money(m.net).padStart(10)}\n`;
+  });
+
+  const blob = new Blob([txt], { type: 'text/plain;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MyMoney_Yearly_Report_${y}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Yearly report downloaded.', 'success');
+}
+
+// ========================= CALENDAR PAGE =========================
+pageRenderers.calendar = function() {
+  const pc = document.getElementById('page-content');
+  const r = state.transactionRange || 'This Month';
+  state.transactionRange = r;
+  const viewMonth = r === 'Last Month'
+    ? new Date(today.getFullYear(), today.getMonth() - 1, 1)
+    : (r === 'This Month' ? monthstart(today) : today);
+  const calDate = monthstart(viewMonth);
+
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const dayData = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    const dateStr = formatDate(date);
+    const dayTx = state.transactions.filter(t => t.date === dateStr);
+    const dayIncome = dayTx.filter(t => t.type === 'Income').reduce((s, t) => s + t.amount, 0);
+    const dayExpenses = dayTx.filter(t => t.type === 'Expense').reduce((s, t) => s + t.amount, 0);
+    const upcomingBills = state.recurringTransactions.filter(rt => rt.active && rt.nextDate === dateStr).map(rt => rt.name);
+    const savingsContribs = state.savingsHistory.filter(h => h.date === dateStr);
+    dayData[d] = { income: dayIncome, expenses: dayExpenses, transactions: dayTx, upcomingBills, savingsContribs };
+  }
+
+  const todayStr = formatDate(today);
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <div class="flex-center">
+        <button class="btn btn-secondary btn-sm" id="cal-prev">◀</button>
+        <h2 class="text-lg font-bold" id="cal-month-label">${calDate.toLocaleString('en-MY', { month: 'long', year: 'numeric' })}</h2>
+        <button class="btn btn-secondary btn-sm" id="cal-next">▶</button>
+        <button class="btn btn-primary btn-sm" id="cal-today">Today</button>
+      </div>
+      <div class="text-sm text-[var(--muted)]">
+        <span class="inline-block w-3 h-3 rounded-full bg-[var(--income)] align-middle mr-1"></span> Income
+        <span class="inline-block w-3 h-3 rounded-full bg-[var(--expense)] align-middle ml-3 mr-1"></span> Expense
+        <span class="inline-block w-3 h-3 rounded-full bg-[var(--primary)] align-middle ml-3 mr-1"></span> Bill/Recur
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid grid-cols-7 gap-1 mb-2">
+        ${dayNames.map(d => `<div class="text-center text-xs font-semibold text-[var(--muted)] py-2">${d}</div>`).join('')}
+      </div>
+      <div class="grid grid-cols-7 gap-1" id="cal-grid">
+        ${Array(firstDay).fill(0).map(() => `<div class="aspect-square"></div>`).join('')}
+        ${Array.from({ length: daysInMonth }, (_, i) => {
+          const d = i + 1;
+          const data = dayData[d];
+          const dateObj = new Date(year, month, d);
+          const isToday = formatDate(dateObj) === todayStr;
+          const hasTx = data.transactions.length > 0;
+          const isBillDay = data.upcomingBills.length > 0;
+          return `
+            <div class="aspect-square card card-sm p-1 cursor-pointer ${isToday ? 'ring-2 ring-[var(--primary)]' : ''} ${hasTx || isBillDay ? 'fade-in' : ''} relative" data-day="${d}">
+              <div class="text-xs ${isToday ? 'font-bold text-[var(--primary)]' : 'text-[var(--muted)]'}">${d}</div>
+              <div class="mt-1 space-y-0.5">
+                ${data.income > 0 ? `<div class="text-xs text-[var(--income)] truncate">+${moneyShort(data.income)}</div>` : ''}
+                ${data.expenses > 0 ? `<div class="text-xs text-[var(--expense)] truncate">-${moneyShort(data.expenses)}</div>` : ''}
+                ${isBillDay ? `<div class="text-xs text-[var(--primary)] truncate">📌 ${data.upcomingBills[0]}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="card mt-4" id="day-detail">
+      <h3 class="font-bold mb-3" id="day-detail-title">Select a date to view transactions</h3>
+      <div id="day-detail-body">
+        <p class="text-sm text-[var(--muted)]">Click on a calendar day above to see its transactions, upcoming bills and savings contributions.</p>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('cal-prev')?.addEventListener('click', () => {
+    viewMonth.setMonth(viewMonth.getMonth() - 1);
+    renderPage('calendar');
+  });
+  document.getElementById('cal-next')?.addEventListener('click', () => {
+    viewMonth.setMonth(viewMonth.getMonth() + 1);
+    renderPage('calendar');
+  });
+  document.getElementById('cal-today')?.addEventListener('click', () => {
+    viewMonth.setTime(today.getTime());
+    renderPage('calendar');
+  });
+
+  document.getElementById('cal-grid')?.querySelectorAll('[data-day]').forEach(cell => {
+    cell.addEventListener('click', () => {
+      const day = parseInt(cell.dataset.day);
+      showDayDetail(day);
+    });
+  });
+
+  showDayDetail(today.getDate());
+
+  function showDayDetail(day) {
+    const data = dayData[day];
+    if (!data) return;
+    const dateObj = new Date(year, month, day);
+    const dateStr = formatDate(dateObj);
+    document.getElementById('day-detail-title').textContent = `${dateStr} — ${data.transactions.length} transactions`;
+    document.getElementById('day-detail-body').innerHTML = `
+      <div class="grid-2 mb-3">
+        <div class="stat-card text-center">
+          <div class="text-xs text-[var(--muted)]">Income</div>
+          <div class="text-xl font-bold text-[var(--income)]">${money(data.income)}</div>
+        </div>
+        <div class="stat-card text-center">
+          <div class="text-xs text-[var(--muted)]">Expenses</div>
+          <div class="text-xl font-bold text-[var(--expense)]">${money(data.expenses)}</div>
+        </div>
+      </div>
+      ${data.upcomingBills.length > 0 ? `
+        <div class="mb-3">
+          <div class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide mb-1">Upcoming Bills / Recurring</div>
+          <div class="flex flex-wrap gap-1">
+            ${data.upcomingBills.map(b => `<span class="chip" style="background:var(--primary);color:#fff">${b}</span>`).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${data.savingsContribs.length > 0 ? `
+        <div class="mb-3">
+          <div class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide mb-1">Savings Contributions</div>
+          ${data.savingsContribs.map(h => {
+            const g = state.savingsGoals.find(x => x.id === h.goalId);
+            return `<div class="chip mb-1">${g ? esc(g.name) : 'Unknown'} — ${h.type === 'Deposit' ? '+' : '-'}${money(h.amount)} — ${esc(h.note || '')}</div>`;
+          }).join('')}
+        </div>
+      ` : ''}
+      ${data.transactions.length > 0 ? `
+        <div class="overflow-x-auto">
+        <table>
+          <thead><tr><th>Time</th><th>Type</th><th>Category</th><th>Method</th><th>Amount</th><th>Notes</th></tr></thead>
+          <tbody>
+            ${data.transactions.sort((a,b) => (a.time||'00:00').localeCompare(b.time||'00:00')).map(t => `
+              <tr>
+                <td class="text-xs text-[var(--muted)]">${t.time || '--:--'}</td>
+                <td><span class="tag ${t.type === 'Income' ? 'tag-income' : 'tag-expense'}">${t.type === 'Income' ? '+' : '-'}</span></td>
+                <td><span class="chip text-xs">${t.category}</span></td>
+                <td class="text-xs">${t.method}</td>
+                <td class="font-semibold ${t.type === 'Income' ? 'text-[var(--income)]' : 'text-[var(--expense)]'}">${t.type === 'Income' ? '+' : '-'}${money(t.amount)}</td>
+                <td class="text-xs truncate-2">${esc(t.description || '')}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        </div>
+      ` : '<p class="text-sm text-[var(--muted)]">No transactions on this day.</p>'}
+    `;
+  }
+};
+
+// ========================= DEBTS PAGE =========================
+pageRenderers.debts = function() {
+  const pc = document.getElementById('page-content');
+  const totalOutstanding = state.debts.reduce((s, d) => s + d.remainingBalance, 0);
+  const totalMonthly = state.debts.reduce((s, d) => s + d.monthlyPayment, 0);
+  const totalDebt = state.debts.reduce((s, d) => s + d.totalBalance, 0);
+
+  pc.innerHTML = `
+    <div class="flex-between mb-4">
+      <button class="btn btn-primary btn-sm" id="add-debt">+ Add Debt</button>
+      <div class="text-sm text-[var(--muted)]">${state.debts.length} debts · ${money(totalOutstanding)} outstanding · ${money(totalMonthly)}/month commitments</div>
+    </div>
+
+    <div class="grid-3 mb-5">
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Outstanding</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--expense)]">${money(totalOutstanding)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Monthly Payments</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--warn)]">${money(totalMonthly)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="text-xs text-[var(--muted)] uppercase tracking-wide font-semibold">Total Debt</div>
+        <div class="text-2xl font-bold mt-1 text-[var(--expense)]">${money(totalDebt)}</div>
+      </div>
+    </div>
+
+    <div class="card mb-5">
+      <h3 class="font-bold mb-3">Outstanding Balance Overview</h3>
+      <div class="progress mb-2">
+        <div class="progress-bar" style="width:${(totalOutstanding / Math.max(1, totalDebt))*100}%; background:var(--expense)"></div>
+      </div>
+      <div class="flex-between text-sm text-[var(--muted)]">
+        <span>Paid back: ${money(totalDebt - totalOutstanding)}</span>
+        <span>Remaining: ${money(totalOutstanding)}</span>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Debt Name</th>
+            <th>Type</th>
+            <th>Total Balance</th>
+            <th>Remaining</th>
+            <th>Monthly Payment</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Interest Rate</th>
+            <th style="width:130px">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${state.debts.length === 0 ? '<tr><td colspan="9" class="empty">No debts tracked. Click "+ Add Debt" to start.</td></tr>' :
+            state.debts.map(d => {
+              const due = parseDate(d.dueDate);
+              const daysUntil = due ? Math.ceil((due - today) / (1000 * 60 * 60 * 24)) : 0;
+              const overdue = daysUntil < 0 && d.remainingBalance > 0;
+              const status = d.remainingBalance <= 0 ? 'paid' : (overdue ? 'overdue' : 'active');
+              const statusLabel = status === 'paid' ? '✅ Paid' : status === 'overdue' ? '🔴 Overdue' : `🟢 Due in ${daysUntil} days`;
+              return `
+                <tr>
+                  <td><span class="font-semibold">${esc(d.name)}</span></td>
+                  <td><span class="chip text-xs">${debtTypeLabel(d.id)}</span></td>
+                  <td class="font-semibold text-[var(--expense)]">${money(d.totalBalance)}</td>
+                  <td class="font-semibold ${d.remainingBalance > 0 ? 'text-[var(--expense)]' : 'text-[var(--income)]'}">${money(d.remainingBalance)}</td>
+                  <td class="font-semibold">${money(d.monthlyPayment)}</td>
+                  <td class="text-xs">${d.dueDate}${overdue ? ' ⚠️' : ''}</td>
+                  <td><span class="badge-${status === 'paid' ? 'ok' : status === 'overdue' ? 'danger' : 'warn'}">${statusLabel}</span></td>
+                  <td class="text-xs">${d.interestRate ? d.interestRate + '%' : '—'}</td>
+                  <td class="text-center">
+                    <button class="btn btn-secondary btn-xs" data-action="record-payment" data-id="${d.id}">💳 Pay</button>
+                    <button class="btn btn-secondary btn-xs" data-action="edit" data-id="${d.id}">✏️</button>
+                    <button class="btn btn-danger btn-xs" data-action="delete" data-id="${d.id}">🗑️</button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card mt-4 text-xs text-[var(--muted)]">
+      <p>💡 Record payments to update your remaining balance. The due date warning helps you avoid late fees.</p>
+    </div>
+  `;
+
+  document.getElementById('add-debt')?.addEventListener('click', openDebtModal);
+  document.querySelectorAll('[data-action="record-payment"]').forEach(b => {
+    b.addEventListener('click', () => recordPayment(b.dataset.id));
+  });
+  document.querySelectorAll('[data-action="edit"]').forEach(b => {
+    b.addEventListener('click', () => openDebtEditModal(b.dataset.id));
+  });
+  document.querySelectorAll('[data-action="delete"]').forEach(b => {
+    b.addEventListener('click', () => deleteDebt(b.dataset.id));
+  });
+};
+
+function debtTypeLabel(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return '—';
+  const n = d.name.toLowerCase();
+  if (n.includes('credit card')) return 'Credit Card';
+  if (n.includes('car')) return 'Car Loan';
+  if (n.includes('personal')) return 'Personal Loan';
+  if (n.includes('buy now') || n.includes('bnpl') || n.includes('later')) return 'Buy Now Pay Later';
+  return 'Other Debt';
+}
+
+function openDebtModal() {
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Add Debt</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Debt Name *</label>
+          <input class="input mt-1" id="f-name" placeholder="e.g. Credit Card - Axis Bank" list="debt-names">
+          <datalist id="debt-names">
+            <option value="Credit Card - Axis Bank">
+            <option value="Car Loan - Honda Finance">
+            <option value="Personal Loan - Bank Islam">
+            <option value="Buy Now Pay Later - ShopBack">
+          </datalist>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Total Original Balance (RM) *</label>
+            <input class="input mt-1" id="f-total" type="number" step="0.01" min="0" placeholder="e.g. 5000" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Remaining Balance (RM) *</label>
+            <input class="input mt-1" id="f-remaining" type="number" step="0.01" min="0" placeholder="e.g. 4800" required>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Monthly Payment (RM) *</label>
+            <input class="input mt-1" id="f-payment" type="number" step="0.01" min="0" placeholder="e.g. 400" required>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Due Date (DD/MM/YYYY) *</label>
+            <input class="input mt-1" id="f-due" type="date" value="${dateInputValue(new Date(today.getFullYear(), today.getMonth(), 25))}" required>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Interest Rate (%)</label>
+          <input class="input mt-1" id="f-rate" type="number" step="0.1" min="0" placeholder="e.g. 18">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">Add Debt</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const name = modal.querySelector('#f-name').value.trim();
+    const total = parseFloat(modal.querySelector('#f-total').value);
+    const remaining = parseFloat(modal.querySelector('#f-remaining').value);
+    const payment = parseFloat(modal.querySelector('#f-payment').value);
+    const due = normalizeDate(modal.querySelector('#f-due').value);
+    const rate = modal.querySelector('#f-rate').value ? parseFloat(modal.querySelector('#f-rate').value) : null;
+    if (!name) { showToast('Enter a debt name.', 'error'); return; }
+    if (isNaN(total) || total <= 0) { showToast('Enter a total balance.', 'error'); return; }
+    if (isNaN(remaining) || remaining < 0 || remaining > total) { showToast('Enter a valid remaining balance.', 'error'); return; }
+    if (isNaN(payment) || payment < 0) { showToast('Enter a monthly payment.', 'error'); return; }
+    if (!due) { showToast('Enter a due date.', 'error'); return; }
+    state.debts.push({
+      id: uid(), name, totalBalance: total, remainingBalance: remaining,
+      monthlyPayment: payment, dueDate: due, status: remaining <= 0 ? 'Paid' : 'Active',
+      interestRate: rate, createdAt: nowISO()
+    });
+    saveData();
+    showToast('Debt added.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('debts');
+  });
+  setTimeout(() => modal.querySelector('#f-name').focus(), 50);
+}
+
+function openDebtEditModal(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Edit Debt</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Debt Name</label>
+          <input class="input mt-1" id="f-name" value="${esc(d.name)}">
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Total Balance (RM)</label>
+            <input class="input mt-1" id="f-total" type="number" step="0.01" value="${d.totalBalance}">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Remaining Balance (RM)</label>
+            <input class="input mt-1" id="f-remaining" type="number" step="0.01" value="${d.remainingBalance}">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Monthly Payment (RM)</label>
+            <input class="input mt-1" id="f-payment" type="number" step="0.01" value="${d.monthlyPayment}">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Due Date</label>
+            <input class="input mt-1" id="f-due" type="date" value="${dateInputValue(d.dueDate)}">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Interest Rate (%)</label>
+          <input class="input mt-1" id="f-rate" type="number" step="0.1" value="${d.interestRate || ''}">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">Save</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const name = modal.querySelector('#f-name').value.trim();
+    const total = parseFloat(modal.querySelector('#f-total').value);
+    const remaining = parseFloat(modal.querySelector('#f-remaining').value);
+    const payment = parseFloat(modal.querySelector('#f-payment').value);
+    const due = normalizeDate(modal.querySelector('#f-due').value);
+    const rate = modal.querySelector('#f-rate').value ? parseFloat(modal.querySelector('#f-rate').value) : null;
+    if (!name) { showToast('Enter a debt name.', 'error'); return; }
+    if (isNaN(total) || total <= 0) { showToast('Enter a total balance.', 'error'); return; }
+    if (isNaN(remaining) || remaining < 0 || remaining > total) { showToast('Enter a valid remaining balance.', 'error'); return; }
+    if (isNaN(payment) || payment < 0) { showToast('Enter a monthly payment.', 'error'); return; }
+    d.name = name;
+    d.totalBalance = total;
+    d.remainingBalance = remaining;
+    d.monthlyPayment = payment;
+    d.dueDate = due || d.dueDate;
+    d.interestRate = rate;
+    d.status = remaining <= 0 ? 'Paid' : 'Active';
+    saveData();
+    showToast('Debt updated.', 'success');
+    overlay.remove(); modal.remove();
+    renderPage('debts');
+  });
+  setTimeout(() => modal.querySelector('#f-name').focus(), 50);
+}
+
+function recordPayment(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="flex-between mb-4">
+        <h2 class="text-xl font-bold">Record Payment</h2>
+        <button class="btn btn-secondary btn-sm" id="modal-close">✕</button>
+      </div>
+      <div class="space-y-4">
+        <div class="text-sm text-[var(--muted)]">Remaining balance: ${money(d.remainingBalance)} · Monthly payment: ${money(d.monthlyPayment)}</div>
+        <div class="grid-2">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Payment Amount (RM) *</label>
+            <input class="input mt-1" id="f-amount" type="number" step="0.01" min="0.01" value="${d.monthlyPayment}">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Payment Date</label>
+            <input class="input mt-1" id="f-date" type="date" value="${dateInputValue(today)}">
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Note</label>
+          <input class="input mt-1" id="f-note" placeholder="e.g. Payment for March">
+        </div>
+        <button class="btn btn-primary" id="f-save" style="width:100%">Record Payment</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.body.appendChild(modal);
+  modal.querySelector('#modal-close').addEventListener('click', () => { overlay.remove(); modal.remove(); });
+  overlay.addEventListener('click', e => { if (e.target === overlay) { overlay.remove(); modal.remove(); } });
+  document.addEventListener('keydown', function onKey(e) { if (e.key === 'Escape') { overlay.remove(); modal.remove(); document.removeEventListener('keydown', onKey); } });
+
+  modal.querySelector('#f-save').addEventListener('click', () => {
+    const amount = parseFloat(modal.querySelector('#f-amount').value);
+    const date = normalizeDate(modal.querySelector('#f-date').value) || formatDate(today);
+    const note = modal.querySelector('#f-note').value.trim();
+    if (isNaN(amount) || amount <= 0) { showToast('Enter a valid payment amount.', 'error'); return; }
+    if (amount > d.remainingBalance) { showToast('Payment exceeds remaining balance.', 'error'); return; }
+    d.remainingBalance = Math.max(0, d.remainingBalance - amount);
+    d.status = d.remainingBalance <= 0 ? 'Paid' : 'Active';
+    if (!state.debtPayments) state.debtPayments = [];
+    state.debtPayments.push({ id: uid(), debtId: d.id, amount, date, note: note || 'Payment', createdAt: nowISO() });
+    saveData();
+    showToast(`Payment of ${money(amount)} recorded. Remaining: ${money(d.remainingBalance)}`, 'success');
+    overlay.remove(); modal.remove();
+    renderPage('debts');
+  });
+  setTimeout(() => modal.querySelector('#f-amount').focus(), 50);
+}
+
+function deleteDebt(id) {
+  const d = state.debts.find(x => x.id === id);
+  if (!d) return;
+  if (!confirm(`Delete "${d.name}"? This cannot be undone.`)) return;
+  state.debts = state.debts.filter(x => x.id !== id);
+  saveData();
+  showToast('Debt deleted.', 'info');
+  renderPage('debts');
+}
+
+// ========================= SETTINGS PAGE =========================
+pageRenderers.settings = function() {
+  const pc = document.getElementById('page-content');
+  const s = state.settings;
+
+  pc.innerHTML = `
+    <div class="grid-2 mb-5">
+      <div class="card">
+        <h3 class="font-bold mb-3">App Settings</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Currency</label>
+            <select class="select mt-1" id="f-currency">
+              <option value="MYR" ${s.currency === 'MYR' ? 'selected' : ''}>Malaysian Ringgit (MYR / RM)</option>
+              <option value="USD" ${s.currency === 'USD' ? 'selected' : ''}>US Dollar (USD / $)</option>
+              <option value="SGD" ${s.currency === 'SGD' ? 'selected' : ''}>Singapore Dollar (SGD / S$)</option>
+            </select>
+            <p class="text-xs text-[var(--muted)] mt-1">This only changes the display symbol and format. Data stays in MYR.</p>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Language</label>
+            <select class="select mt-1" id="f-language">
+              <option value="en" ${s.language === 'en' ? 'selected' : ''}>English</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Default Monthly Budget (RM)</label>
+            <input class="input mt-1" id="f-default-budget" type="number" step="0.01" min="0" value="${s.monthlyBudget || 0}">
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-[var(--muted)] uppercase tracking-wide">Default Savings Target (RM)</label>
+            <input class="input mt-1" id="f-default-savings" type="number" step="0.01" min="0" value="${s.defaultSavingsTarget || 0}">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="font-bold mb-3">Appearance</h3>
+        <div class="space-y-4">
+          <div class="flex-between">
+            <div>
+              <div class="font-semibold">Dark Mode</div>
+              <div class="text-xs text-[var(--muted)]">Toggle dark / light theme</div>
+            </div>
+            <button class="btn ${s.darkMode ? 'btn-secondary' : 'btn-primary'} btn-sm" id="f-darkmode" style="min-width:100px">
+              ${s.darkMode ? '🌙 Dark' : '☀️ Light'}
+            </button>
+          </div>
+          <div class="text-xs text-[var(--muted)]">Current theme applies automatically to all pages.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-5">
+      <h3 class="font-bold mb-3">Data Management</h3>
+      <div class="space-y-3">
+        <div class="flex-between flex-wrap gap-2">
+          <div>
+            <div class="font-semibold">Export Transactions (CSV)</div>
+            <div class="text-xs text-[var(--muted)]">Downloads all transactions as a CSV file</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="f-export-csv">Export CSV</button>
+        </div>
+        <div class="flex-between flex-wrap gap-2">
+          <div>
+            <div class="font-semibold">Export Full Backup (JSON)</div>
+            <div class="text-xs text-[var(--muted)]">Downloads all data as a JSON file for backup</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="f-export-json">Export JSON</button>
+        </div>
+        <div class="flex-between flex-wrap gap-2">
+          <div>
+            <div class="font-semibold">Import Backup (JSON)</div>
+            <div class="text-xs text-[var(--muted)]">Restore from a previously exported JSON backup</div>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="f-import-json">Import JSON</button>
+        </div>
+        <div class="border-t border-[var(--border)] pt-3 mt-3">
+          <div class="flex-between flex-wrap gap-2">
+            <div>
+              <div class="font-semibold">Clear Demo Data</div>
+              <div class="text-xs text-[var(--muted)]">Remove sample/demo transactions and goals</div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="f-clear-demo">Clear Demo</button>
+          </div>
+        </div>
+        <div class="border-t border-[var(--border)] pt-3 mt-3">
+          <div class="flex-between flex-wrap gap-2">
+            <div>
+              <div class="font-semibold">Reset Application</div>
+              <div class="text-xs text-[var(--muted)]">Delete ALL data and start fresh. This cannot be undone.</div>
+            </div>
+            <button class="btn btn-danger btn-sm" id="f-reset">Reset All</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card text-xs text-[var(--muted)]">
+      <h3 class="font-bold mb-2">About MyMoney Manager</h3>
+      <p>Version 1.0 · Personal finance tracker for Malaysia</p>
+      <p>Data is stored locally in your browser using localStorage. No server or paid service is used.</p>
+      <p>Currency: Malaysian Ringgit (MYR). Date format: DD/MM/YYYY. Timezone: Malaysia (GMT+8).</p>
+    </div>
+  `;
+
+  document.getElementById('f-darkmode')?.addEventListener('click', () => {
+    s.darkMode = !s.darkMode;
+    applyTheme(s.darkMode);
+    saveData();
+    const btn = document.getElementById('f-darkmode');
+    btn.textContent = s.darkMode ? '🌙 Dark' : '☀️ Light';
+    btn.className = `btn ${s.darkMode ? 'btn-secondary' : 'btn-primary'} btn-sm`;
+    showToast(s.darkMode ? 'Dark mode enabled.' : 'Light mode enabled.', 'info');
+  });
+
+  document.getElementById('f-currency')?.addEventListener('change', e => {
+    s.currency = e.target.value;
+    saveData();
+    showToast('Currency preference updated. (Display only)', 'info');
+  });
+
+  document.getElementById('f-language')?.addEventListener('change', e => {
+    s.language = e.target.value;
+    saveData();
+    showToast('Language preference updated.', 'info');
+  });
+
+  document.getElementById('f-default-budget')?.addEventListener('change', e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v) && v >= 0) {
+      s.monthlyBudget = v;
+      saveData();
+      showToast('Default monthly budget updated.', 'success');
+    }
+  });
+
+  document.getElementById('f-default-savings')?.addEventListener('change', e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v) && v >= 0) {
+      s.defaultSavingsTarget = v;
+      saveData();
+      showToast('Default savings target updated.', 'success');
+    }
+  });
+
+  document.getElementById('f-export-csv')?.addEventListener('click', exportCSV);
+  document.getElementById('f-export-json')?.addEventListener('click', exportJSON);
+
+  document.getElementById('f-import-json')?.addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = e => importJSON(e.target.files[0]);
+    input.click();
+  });
+
+  document.getElementById('f-clear-demo')?.addEventListener('click', () => {
+    if (!state.demoLoaded) { showToast('No demo data to clear.', 'info'); return; }
+    if (!confirm('Remove all demo transactions, goals and sample data? Your own data will be kept.')) return;
+    state.transactions = [];
+    state.savingsGoals = [];
+    state.savingsHistory = [];
+    state.budgetCategories = {};
+    state.recurringTransactions = [];
+    state.debts = [];
+    state.weeklyLimits = [];
+    state.demoLoaded = false;
+    saveData();
+    showToast('Demo data cleared.', 'info');
+    renderPage('settings');
+  });
+
+  document.getElementById('f-reset')?.addEventListener('click', () => {
+    if (!confirm('Reset the application? This deletes ALL your data permanently. This cannot be undone.')) return;
+    if (!confirm('Are you absolutely sure? All transactions, savings goals, budgets, debts and settings will be erased.')) return;
+    state = JSON.parse(JSON.stringify(defaultData));
+    saveData();
+    applyTheme(false);
+    showToast('Application reset. All data cleared.', 'info');
+    renderPage('settings');
+  });
+};
+
+// ========================= THEME =========================
+function applyTheme(dark) {
+  if (dark) {
+    document.documentElement.classList.add('dark');
+    document.getElementById('theme-icon').textContent = '☀️';
+    document.getElementById('theme-label').textContent = 'Light';
+    document.getElementById('mode-hint').textContent = 'Dark';
+  } else {
+    document.documentElement.classList.remove('dark');
+    document.getElementById('theme-icon').textContent = '🌙';
+    document.getElementById('theme-label').textContent = 'Dark';
+    document.getElementById('mode-hint').textContent = 'Light';
+  }
+}
+
+// ========================= EXPORT JSON =========================
+function exportJSON() {
+  const data = stateToExport();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `MyMoney_Backup_${formatDate(today)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('JSON backup exported.', 'success');
+}
+
+function stateToExport() {
+  return JSON.parse(JSON.stringify({
+    settings: state.settings,
+    transactions: state.transactions,
+    savingsGoals: state.savingsGoals,
+    savingsHistory: state.savingsHistory,
+    budgetCategories: state.budgetCategories,
+    recurringTransactions: state.recurringTransactions,
+    debts: state.debts,
+    weeklyLimits: state.weeklyLimits,
+    debtPayments: state.debtPayments || [],
+    exportedAt: nowISO(),
+    version: 2
+  }));
+}
+
+function importJSON(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.transactions && !data.savingsGoals) throw new Error('Invalid backup');
+      if (data.settings) state.settings = { ...defaultData.settings, ...data.settings };
+      if (data.transactions) state.transactions = data.transactions;
+      if (data.savingsGoals) state.savingsGoals = data.savingsGoals;
+      if (data.savingsHistory) state.savingsHistory = data.savingsHistory;
+      if (data.budgetCategories) state.budgetCategories = data.budgetCategories;
+      if (data.recurringTransactions) state.recurringTransactions = data.recurringTransactions;
+      if (data.debts) state.debts = data.debts;
+      if (data.weeklyLimits) state.weeklyLimits = data.weeklyLimits;
+      if (data.debtPayments) state.debtPayments = data.debtPayments;
+      state.demoLoaded = !!data.demoLoaded;
+      saveData();
+      showToast('Backup restored successfully.', 'success');
+      renderPage('settings');
+    } catch (err) {
+      showToast('Invalid backup file.', 'error');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ========================= RECURRING TRANSACTIONS =========================
+function processRecurring() {
+  const nowDate = today;
+  const toProcess = state.recurringTransactions.filter(rt => rt.active && rt.nextDate <= formatDate(nowDate));
+  if (toProcess.length === 0) return;
+
+  toProcess.forEach(rt => {
+    const d = parseDate(rt.nextDate);
+    if (!d) return;
+    const existing = state.transactions.find(t =>
+      t.category === rt.category &&
+      Math.abs(t.amount - rt.amount) < 0.01 &&
+      t.type === rt.type &&
+      eqDate(toDateTime(t.date, t.time), d) &&
+      (t.description || '').toLowerCase() === (rt.description || '').toLowerCase()
+    );
+    if (existing) {
+      showToast(`Recurring "${rt.name}" skipped — duplicate transaction exists on ${rt.nextDate}.`, 'info');
+    } else {
+      state.transactions.push({
+        id: uid(),
+        date: rt.nextDate,
+        time: '00:00',
+        type: rt.type,
+        category: rt.category,
+        amount: rt.amount,
+        method: rt.method || 'Online Banking',
+        description: rt.description || rt.name,
+        receipt: null,
+        createdAt: nowISO()
+      });
+    }
+
+    const freqDays = RECUR_BY_FREQ[rt.frequency] || 30;
+    const next = new Date(d);
+    next.setDate(next.getDate() + freqDays);
+    rt.nextDate = formatDate(next);
+  });
+
+  saveData();
+}
+
+// ========================= NAVIGATION =========================
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', e => {
+    e.preventDefault();
+    const page = item.dataset.page;
+    renderPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+window.runRecurringNow = function() {
+  processRecurring();
+  showToast('Recurring transactions processed.', 'success');
+  renderPage('transactions');
+};
+
+// ========================= INIT =========================
+(function init() {
+  applyTheme(state.settings.darkMode);
+
+  if (!state.demoLoaded) {
+    loadDemo();
+  }
+
+  state.transactions.forEach(t => {
+    if (t.method === 'Bank Transfer') t.method = 'Online Banking';
+  });
+
+  processRecurring();
+
+  document.getElementById('date-display').textContent = formatDate(today) + ' · ' + formatTime(new Date());
+
+  renderPage('dashboard');
+
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    state.settings.darkMode = !state.settings.darkMode;
+    applyTheme(state.settings.darkMode);
+    saveData();
+    const currentPage = document.querySelector('.nav-item.active')?.dataset.page;
+    if (currentPage === 'dashboard') {
+      renderDashIncomeExpenseChart();
+      renderDashExpensePieChart();
+    } else if (currentPage === 'analytics') {
+      renderDailyChart();
+      renderWeeklyChart();
+      renderMonthlyTrendChart();
+      renderIncomeExpenseMonthlyChart();
+      renderCategoryBreakdownChart();
+      renderSavingsGrowthChart();
+    }
+    showToast(state.settings.darkMode ? 'Dark mode enabled.' : 'Light mode enabled.', 'info');
+  });
+
+  console.log('MyMoney Manager ready.');
+})();
+
+// ========================= KEYBOARD SHORTCUTS =========================
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'n') {
+    e.preventDefault();
+    openTransactionModal(null);
+  }
+});
+
+window.addEventListener('beforeunload', () => {
+  saveData();
+});
+
+// ========================= PWA =========================
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
